@@ -521,7 +521,7 @@ void zygiskd_start(char *restrict argv[]) {
             flags |= PROCESS_ON_DENYLIST;
           }
           if ((flags & PROCESS_GRANTED_ROOT) == 0 &&
-              (APP_ID(uid)) >= 10000 &&
+              ((APP_ID(uid)) >= 10000 || strcmp(process, "webview_zygote") == 0) &&
               access("/data/adb/rezygisk_clean_app_mns", F_OK) == 0 &&
               !is_process_in_mns_keep_list(process)) {
             flags |= PROCESS_CLEAN_MNS;
