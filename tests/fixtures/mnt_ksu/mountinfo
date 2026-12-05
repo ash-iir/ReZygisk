@@ -1,7 +1,0 @@
-22 28 0:21 / /proc rw,nosuid,nodev,noexec,relatime shared:5 - proc proc rw
-24 28 0:6 / /dev rw,nosuid,relatime shared:2 - tmpfs tmpfs rw,seclabel,mode=755
-25 24 0:22 / /dev/pts rw,nosuid,noexec,relatime shared:3 - devpts devpts rw,seclabel
-100 28 253:6 / /data rw,nosuid,nodev,noatime shared:40 - ext4 /dev/block/dm-6 rw,seclabel
-312 100 253:6 /adb/modules /data/adb/modules rw,relatime shared:200 - ext4 /dev/block/dm-6 rw,seclabel
-420 100 0:98 / /data/adb/modules/mymod ro,relatime shared:210 master:9 - overlay overlay rw,lowerdir=/data/adb/modules_update,upperdir=/data/adb/foo
-430 28 0:99 / /system_ext ro,relatime - overlay KSU rw,lowerdir=/system_ext,upperdir=/data/adb/ksu

@@ -1,4 +1,0 @@
-22 28 0:21 / /proc rw,nosuid,nodev,noexec,relatime shared:5 - proc proc rw
-24 28 0:6 / /dev rw,nosuid,relatime shared:2 - tmpfs tmpfs rw,seclabel,mode=755
-100 28 253:6 / /data rw,nosuid,nodev,noatime shared:40 - ext4 /dev/block/dm-6 rw,seclabel
-200 28 7:3 / /apex/com.android.art ro,nodev,relatime - ext4 /dev/block/loop3 ro,dirsync
