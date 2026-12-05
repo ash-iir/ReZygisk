@@ -1573,6 +1573,64 @@ static bool update_status(const char *message) {
   return true;
 }
 
+/*
+  INFO: A hot-reloaded monitor starts after Zygote was already injected by the
+        previous one. Read the last known injection state so the module status
+        keeps reporting the running Zygote as injected instead of warning.
+*/
+static void load_previous_zygote_state(void) {
+  FILE *fp = fopen("/data/adb/rezygisk/state.json", "r");
+  if (fp == NULL) return;
+
+  char *content = NULL;
+  size_t len = 0;
+  char buf[2048];
+  size_t n;
+
+  while ((n = fread(buf, 1, sizeof(buf), fp)) > 0) {
+    char *tmp = realloc(content, len + n + 1);
+    if (tmp == NULL) {
+      free(content);
+
+      fclose(fp);
+
+      return;
+    }
+
+    content = tmp;
+    memcpy(content + len, buf, n);
+    len += n;
+  }
+
+  fclose(fp);
+
+  if (content == NULL) return;
+
+  content[len] = '\0';
+
+  char *zygote = strstr(content, "\"zygote\"");
+  if (zygote != NULL) {
+    char *end = strchr(zygote, '}');
+    if (end != NULL) {
+      *end = '\0';
+
+      char *injected64 = strstr(zygote, "\"64\"");
+      if (injected64 != NULL) {
+        injected64 = strchr(injected64, ':');
+        if (injected64 != NULL) status64.zygote_injected = strtol(injected64 + 1, NULL, 10) != 0;
+      }
+
+      char *injected32 = strstr(zygote, "\"32\"");
+      if (injected32 != NULL) {
+        injected32 = strchr(injected32, ':');
+        if (injected32 != NULL) status32.zygote_injected = strtol(injected32 + 1, NULL, 10) != 0;
+      }
+    }
+  }
+
+  free(content);
+}
+
 static bool prepare_environment() {
   pre_section[0] = '\0';
   post_section[0] = '\0';
@@ -1601,6 +1659,8 @@ static bool prepare_environment() {
   }
 
   fclose(orig_prop);
+
+  load_previous_zygote_state();
 
   return true;
 }
