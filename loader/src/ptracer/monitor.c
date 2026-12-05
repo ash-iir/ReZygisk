@@ -215,18 +215,12 @@ static bool clean_zygote_next_mount_ns(pid_t pid) {
     if (ns_fd >= 0) {
       if (setns(ns_fd, CLONE_NEWNS) == 0) {
         /* INFO: Make root slave so unmounts never propagate back to init,
-                   while still receiving future vold/system mounts. Then lock
-                   system/apex subtrees private so late root bind mounts cannot
-                   propagate into zygote_next. */
+                   while still receiving future vold/system mounts. Do not
+                   mark the system subtrees private: that strips the
+                   master:<id> propagation tags and makes mount tables look
+                   tampered to native detectors (NativeTest peer-group gap). */
         if (mount(NULL, "/", NULL, MS_REC | MS_SLAVE, NULL) == 0) {
           if (unmount_root_mounts_in_current_ns()) {
-            static const char *const priv_paths[] = {
-              "/apex", "/system", "/vendor", "/product", "/system_ext",
-              "/odm", "/oem", "/system_dlkm", "/vendor_dlkm"
-            };
-            for (size_t i = 0; i < sizeof(priv_paths) / sizeof(priv_paths[0]); i++) {
-              mount(NULL, priv_paths[i], NULL, MS_REC | MS_PRIVATE, NULL);
-            }
             rc = 0;
           }
         }
