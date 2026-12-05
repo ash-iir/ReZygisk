@@ -19,6 +19,24 @@
           "notInjected": "Не ін'єктовано",
           "unknown": "Невідомо"
         }
+      },
+      "stealth": {
+        "title": "Прихованість і діагностика",
+        "initTracerPid": "init TracerPid",
+        "anonymousMemory": "Анонімна пам'ять",
+        "cleanAppMounts": "Чисті монтування додатків",
+        "zygoteNext": "zygote_next",
+        "randomizedSockets": "Випадкові сокети",
+        "status": {
+          "detached": "Відключено",
+          "tracing": "Відстеження",
+          "active": "Активно",
+          "off": "Вимк",
+          "rebootRequired": "Потрібне перезавантаження",
+          "cleaned": "Очищено",
+          "exposed": "Виявлено",
+          "notPresent": "Відсутній"
+        }
       }
     },
     "actions": {
@@ -30,7 +48,8 @@
           "stopping": "Зупиняється",
           "stopped": "Зупинено",
           "exiting": "Виходить",
-          "unknown": "Невідомий"
+          "unknown": "Невідомий",
+          "autoDetached": "Автовідключено"
         },
         "button": {
           "start": "Почати",
@@ -65,7 +84,23 @@
       "moduleDevelopers": "Розробник(и) модуля",
       "WebUIDevelopers": "Розробник(и) веб-інтерфейсу",
       "orginalDevelopers": "Розробник(и) оригінального модуля",
-      "moduleLicense": "Ліцензія модуля"
+      "moduleLicense": "Ліцензія модуля",
+      "anonymousMemory": {
+        "title": "Anonymous memory",
+        "description": "Load ReZygisk and modules into anonymous memory to hide file paths in maps. Reboot to apply."
+      },
+      "cleanZygoteNext": {
+        "title": "Clean zygote_next mounts (Android 17+)",
+        "description": "Isolate /system/bin/zygote_next mount namespace and detach /adb mounts. Reboot to apply."
+      },
+      "autoDetachInit": {
+        "title": "Auto-detach from init",
+        "description": "Detach ptrace from PID 1 once zygote injection completes (takes effect on reboot)"
+      },
+      "cleanAppMounts": {
+        "title": "Clean mounts for all apps",
+        "description": "Use a clean mount namespace for non-root apps without disabling Zygisk modules"
+      }
     },
     "mini_settings_language": {
       "title": "Змінити мову"

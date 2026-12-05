@@ -681,10 +681,89 @@ static bool apply_relocations(int pid, int fd, const struct elf_dyn_info *info,
   return true;
 }
 
+#define ANON_MEM_TOGGLE_PATH "/data/adb/rezygisk_anon_mem"
+
+static bool pread_all(int fd, void *buf, size_t len, off_t offset) {
+  uint8_t *dst = (uint8_t *)buf;
+  size_t done = 0;
+
+  while (done < len) {
+    ssize_t n = pread(fd, dst + done, len - done, offset + (off_t)done);
+    if (n < 0) {
+      if (errno == EINTR) continue;
+
+      return false;
+    }
+
+    if (n == 0) {
+      errno = EIO;
+
+      return false;
+    }
+
+    done += (size_t)n;
+  }
+
+  return true;
+}
+
+static bool write_proc_all(int pid, uintptr_t remote_addr, const void *buf, size_t len) {
+  const uint8_t *src = (const uint8_t *)buf;
+  size_t done = 0;
+
+  while (done < len) {
+    ssize_t n = write_proc(pid, remote_addr + done, src + done, len - done);
+    if (n < 0) {
+      if (errno == EINTR) continue;
+
+      return false;
+    }
+
+    if (n == 0) return false;
+
+    done += (size_t)n;
+  }
+
+  return true;
+}
+
+#ifdef __LP64__
+static uintptr_t random_lp64_mmap_hint(size_t page_size) {
+  uint64_t rnd = 0;
+  bool have_rnd = false;
+
+  #ifdef SYS_getrandom
+    ssize_t n = syscall(SYS_getrandom, &rnd, sizeof(rnd), 0);
+    if (n == (ssize_t)sizeof(rnd)) have_rnd = true;
+  #endif
+
+  if (!have_rnd) {
+    int ufd = open("/dev/urandom", O_RDONLY | O_CLOEXEC);
+    if (ufd >= 0) {
+      ssize_t n = read(ufd, &rnd, sizeof(rnd));
+      if (n == (ssize_t)sizeof(rnd)) have_rnd = true;
+      close(ufd);
+    }
+  }
+
+  if (!have_rnd) {
+    rnd = ((uint64_t)getpid() << 24) ^ (uint64_t)(uintptr_t)&rnd;
+  }
+
+  /* INFO: Pick a randomized page-aligned hint strictly above 4GiB
+             (within [4GiB + page_size, 132GiB]) so it fits safely inside
+             39-bit ARM64 VA spaces while avoiding a fixed 0x100000000 base. */
+  uintptr_t offset = (uintptr_t)ALIGN_DOWN(rnd & 0x1fffffffffULL, (uint64_t)page_size);
+  if (offset == 0) offset = page_size;
+  return (uintptr_t)0x100000000ULL + offset;
+}
+#endif
+
 bool remote_csoloader_load_and_resolve_entry(int pid, struct user_regs_struct *regs,
                                              struct maps_info *remote_map, struct maps_info *local_map,
                                              const char *lib_path, uintptr_t *out_base,
-                                             size_t *out_total_size, uintptr_t *out_entry) {
+                                             size_t *out_total_size, uintptr_t *out_entry,
+                                             bool *out_anon_mem) {
   struct user_regs_struct regs_saved = *regs;
 
   long page_size_long = sysconf(_SC_PAGESIZE);
@@ -731,70 +810,80 @@ bool remote_csoloader_load_and_resolve_entry(int pid, struct user_regs_struct *r
     return false;
   }
 
-  size_t path_len = strlen(lib_path) + 1;
-  uintptr_t remote_path = regs_saved.REG_SP - ALIGN_UP(path_len, 16);
-  if (write_proc(pid, remote_path, lib_path, path_len) != (ssize_t)path_len) {
-    LOGE("Failed to write remote path string to stack");
-
-    free(phdr);
-    close(fd);
-
-    return false;
-  }
-
-  /* INFO: Ensure remote_call's own stack usage stays below our string */
-  regs->REG_SP = remote_path;
-
+  bool use_anon_mem = access(ANON_MEM_TOGGLE_PATH, F_OK) == 0;
   long args[6];
-  args[0] = AT_FDCWD;
-  args[1] = (long)remote_path;
-  args[2] = O_RDONLY | O_CLOEXEC;
-  args[3] = 0;
+  long remote_fd = -1;
 
-  long remote_fd = remote_syscall(pid, regs, syscall_gadget, SYS_openat, args, 4);
-  if (remote_fd < 0) {
-    LOGE("Failed to open remote file: %s (%ld)", lib_path, remote_fd);
+  if (!use_anon_mem) {
+    size_t path_len = strlen(lib_path) + 1;
+    uintptr_t remote_path = regs_saved.REG_SP - ALIGN_UP(path_len, 16);
+    if (write_proc(pid, remote_path, lib_path, path_len) != (ssize_t)path_len) {
+      LOGE("Failed to write remote path string to stack");
 
-    free(phdr);
-    close(fd);
+      free(phdr);
+      close(fd);
 
-    return false;
-  }
+      return false;
+    }
 
-  void *remote_path_zerod = calloc(1, ALIGN_UP(path_len, 16));
-  if (!remote_path_zerod) {
-    LOGE("Failed to allocate memory for zeroed path");
+    /* INFO: Ensure remote_call's own stack usage stays below our string */
+    regs->REG_SP = remote_path;
 
-    args[0] = remote_fd;
-    remote_syscall(pid, regs, syscall_gadget, SYS_close, args, 1);
+    args[0] = AT_FDCWD;
+    args[1] = (long)remote_path;
+    args[2] = O_RDONLY | O_CLOEXEC;
+    args[3] = 0;
 
-    free(phdr);
-    close(fd);
+    remote_fd = remote_syscall(pid, regs, syscall_gadget, SYS_openat, args, 4);
+    if (remote_fd < 0) {
+      LOGE("Failed to open remote file: %s (%ld)", lib_path, remote_fd);
 
-    return false;
-  }
+      free(phdr);
+      close(fd);
 
-  if (write_proc(pid, remote_path, remote_path_zerod, ALIGN_UP(path_len, 16)) != (ssize_t)ALIGN_UP(path_len, 16)) {
-    LOGE("Failed to zero remote path string on stack");
+      return false;
+    }
+
+    void *remote_path_zerod = calloc(1, ALIGN_UP(path_len, 16));
+    if (!remote_path_zerod) {
+      LOGE("Failed to allocate memory for zeroed path");
+
+      args[0] = remote_fd;
+      remote_syscall(pid, regs, syscall_gadget, SYS_close, args, 1);
+
+      free(phdr);
+      close(fd);
+
+      return false;
+    }
+
+    if (write_proc(pid, remote_path, remote_path_zerod, ALIGN_UP(path_len, 16)) != (ssize_t)ALIGN_UP(path_len, 16)) {
+      LOGE("Failed to zero remote path string on stack");
+
+      free(remote_path_zerod);
+
+      args[0] = remote_fd;
+      remote_syscall(pid, regs, syscall_gadget, SYS_close, args, 1);
+
+      free(phdr);
+      close(fd);
+
+      return false;
+    }
 
     free(remote_path_zerod);
-
-    args[0] = remote_fd;
-    remote_syscall(pid, regs, syscall_gadget, SYS_close, args, 1);
-
-    free(phdr);
-    close(fd);
-
-    return false;
   }
 
-  free(remote_path_zerod);
-
-  /* INFO: Request an LP64 base 4GiB+ so the mapping starts high and stays
-             farther from the areas where the target process is more likely to
-             create VMAs later. */
-  uintptr_t min_addr = sizeof(void *) == 8 ? 0x100000000ULL : (uintptr_t)0;
-  args[0] = (long)min_addr;
+  /* INFO: Request a randomized LP64 base hint above 4GiB so the mapping starts
+             high, avoids a fixed 0x100000000 fingerprint, and stays farther from
+             areas where the target process is more likely to create VMAs later. */
+#ifdef __LP64__
+  uintptr_t min_addr = 0x100000000ULL;
+  uintptr_t mmap_hint = random_lp64_mmap_hint(page_size);
+#else
+  uintptr_t mmap_hint = (uintptr_t)0;
+#endif
+  args[0] = (long)mmap_hint;
   args[1] = (long)map_size;
   args[2] = PROT_NONE;
   args[3] = MAP_PRIVATE | MAP_ANONYMOUS;
@@ -806,8 +895,10 @@ bool remote_csoloader_load_and_resolve_entry(int pid, struct user_regs_struct *r
     LOGE("remote mmap reserve failed: %p", (void *)remote_base);
 
 
-    args[0] = remote_fd;
-    remote_syscall(pid, regs, syscall_gadget, SYS_close, args, 1);
+    if (remote_fd >= 0) {
+      args[0] = remote_fd;
+      remote_syscall(pid, regs, syscall_gadget, SYS_close, args, 1);
+    }
 
     free(phdr);
     close(fd);
@@ -825,9 +916,11 @@ bool remote_csoloader_load_and_resolve_entry(int pid, struct user_regs_struct *r
 
     remote_syscall(pid, regs, syscall_gadget, SYS_munmap, args, 2);
 
-    args[0] = remote_fd;
+    if (remote_fd >= 0) {
+      args[0] = remote_fd;
 
-    remote_syscall(pid, regs, syscall_gadget, SYS_close, args, 1);
+      remote_syscall(pid, regs, syscall_gadget, SYS_close, args, 1);
+    }
 
     free(phdr);
     close(fd);
@@ -850,6 +943,24 @@ bool remote_csoloader_load_and_resolve_entry(int pid, struct user_regs_struct *r
   /* INFO: Map non-writable PT_LOAD from file */
   for (int i = 0; i < eh.e_phnum; i++) {
     if (phdr[i].p_type != PT_LOAD) continue;
+    if (phdr[i].p_memsz == 0) continue;
+    if (phdr[i].p_filesz > phdr[i].p_memsz) {
+      LOGE("Invalid PT_LOAD segment %d: p_filesz (%zu) > p_memsz (%zu)", i, (size_t)phdr[i].p_filesz, (size_t)phdr[i].p_memsz);
+
+      args[0] = (long)remote_base;
+      args[1] = (long)map_size;
+      remote_syscall(pid, regs, syscall_gadget, SYS_munmap, args, 2);
+
+      if (remote_fd >= 0) {
+        args[0] = remote_fd;
+        remote_syscall(pid, regs, syscall_gadget, SYS_close, args, 1);
+      }
+
+      free(phdr);
+      close(fd);
+
+      return false;
+    }
 
     uintptr_t seg_start = (uintptr_t)phdr[i].p_vaddr + load_bias;
     uintptr_t seg_page = page_start(seg_start, page_size);
@@ -859,7 +970,52 @@ bool remote_csoloader_load_and_resolve_entry(int pid, struct user_regs_struct *r
 
     bool is_writable = (phdr[i].p_flags & PF_W) != 0;
 
-    if (is_writable) {
+    if (use_anon_mem) {
+      args[0] = (long)seg_page;
+      args[1] = (long)seg_page_len;
+      args[2] = PROT_READ | PROT_WRITE;
+      args[3] = MAP_FIXED | MAP_PRIVATE | MAP_ANONYMOUS;
+      args[4] = -1;
+      args[5] = 0;
+
+      uintptr_t seg_map = (uintptr_t)remote_syscall(pid, regs, syscall_gadget, SYS_mmap, args, 6);
+      if (seg_map != seg_page) {
+        LOGE("remote mmap anonymous segment failed for phdr %d: %p (expected %p)", i, (void *)seg_map, (void *)seg_page);
+
+        args[0] = (long)remote_base;
+        args[1] = (long)map_size;
+        remote_syscall(pid, regs, syscall_gadget, SYS_munmap, args, 2);
+
+        free(phdr);
+        close(fd);
+
+        return false;
+      }
+
+      if (phdr[i].p_filesz > 0) {
+        off_t file_page_offset = (off_t)page_start((uintptr_t)phdr[i].p_offset, page_size);
+        size_t page_offset = (size_t)(seg_start - seg_page);
+        size_t copy_len = page_offset + (size_t)phdr[i].p_filesz;
+
+        void *seg_buf = malloc(copy_len);
+        if (!seg_buf || !pread_all(fd, seg_buf, copy_len, file_page_offset) ||
+            !write_proc_all(pid, seg_page, seg_buf, copy_len)) {
+          LOGE("Failed to populate anonymous segment for phdr %d", i);
+
+          free(seg_buf);
+          args[0] = (long)remote_base;
+          args[1] = (long)map_size;
+          remote_syscall(pid, regs, syscall_gadget, SYS_munmap, args, 2);
+
+          free(phdr);
+          close(fd);
+
+          return false;
+        }
+
+        free(seg_buf);
+      }
+    } else if (is_writable) {
       off_t seg_offset = (off_t)phdr[i].p_offset;
       off_t file_page_offset = (off_t)page_start((uintptr_t)seg_offset, page_size);
       uintptr_t file_end = (uintptr_t)phdr[i].p_vaddr + (uintptr_t)phdr[i].p_filesz + load_bias;
@@ -1002,9 +1158,11 @@ bool remote_csoloader_load_and_resolve_entry(int pid, struct user_regs_struct *r
   }
 
 
-  args[0] = remote_fd;
+  if (remote_fd >= 0) {
+    args[0] = remote_fd;
 
-  remote_syscall(pid, regs, syscall_gadget, SYS_close, args, 1);
+    remote_syscall(pid, regs, syscall_gadget, SYS_close, args, 1);
+  }
 
   struct elf_dyn_info dinfo;
   if (!elf_load_dyn_info(fd, &eh, phdr, &dinfo)) {
@@ -1099,6 +1257,7 @@ bool remote_csoloader_load_and_resolve_entry(int pid, struct user_regs_struct *r
   *out_base = remote_base;
   *out_total_size = map_size;
   *out_entry = remote_entry;
+  if (out_anon_mem) *out_anon_mem = use_anon_mem;
 
   LOGI("remote mapped %s at %p (size %zu), entry %p", lib_path, (void *)remote_base, map_size, (void *)remote_entry);
 

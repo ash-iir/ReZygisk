@@ -19,6 +19,24 @@
           "notInjected": "Nicht Injiziert",
           "unknown": "Unbekannt"
         }
+      },
+      "stealth": {
+        "title": "Tarnung & Diagnose",
+        "initTracerPid": "init TracerPid",
+        "anonymousMemory": "Anonymer Speicher",
+        "cleanAppMounts": "Saubere App-Mounts",
+        "zygoteNext": "zygote_next",
+        "randomizedSockets": "Zufällige Sockets",
+        "status": {
+          "detached": "Getrennt",
+          "tracing": "Wird verfolgt",
+          "active": "Aktiv",
+          "off": "Aus",
+          "rebootRequired": "Neustart erforderlich",
+          "cleaned": "Bereinigt",
+          "exposed": "Freigelegt",
+          "notPresent": "Nicht vorhanden"
+        }
       }
     },
     "actions": {
@@ -30,7 +48,8 @@
           "stopping": "Stoppe",
           "stopped": "Gestoppt",
           "exiting": "Beende",
-          "unknown": "Unbekannt"
+          "unknown": "Unbekannt",
+          "autoDetached": "Automatisch getrennt"
         },
         "button": {
           "start": "Start",
@@ -65,7 +84,23 @@
       "moduleDevelopers": "Modul Entwickler*innen",
       "WebUIDevelopers": "WebUI Entwickler*innen",
       "orginalDevelopers": "Original Modul Entwickler*innen",
-      "moduleLicense": "Modul Lizenz"
+      "moduleLicense": "Modul Lizenz",
+      "anonymousMemory": {
+        "title": "Anonymous memory",
+        "description": "Load ReZygisk and modules into anonymous memory to hide file paths in maps. Reboot to apply."
+      },
+      "cleanZygoteNext": {
+        "title": "Clean zygote_next mounts (Android 17+)",
+        "description": "Isolate /system/bin/zygote_next mount namespace and detach /adb mounts. Reboot to apply."
+      },
+      "autoDetachInit": {
+        "title": "Auto-detach from init",
+        "description": "Detach ptrace from PID 1 once zygote injection completes (takes effect on reboot)"
+      },
+      "cleanAppMounts": {
+        "title": "Clean mounts for all apps",
+        "description": "Use a clean mount namespace for non-root apps without disabling Zygisk modules"
+      }
     },
     "mini_settings_language": {
       "title": "Sprache auswählen"

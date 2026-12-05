@@ -19,6 +19,24 @@
           "notInjected": "Nie wstrzyknięta",
           "unknown": "Nieznany"
         }
+      },
+      "stealth": {
+        "title": "Ukrywanie i diagnostyka",
+        "initTracerPid": "init TracerPid",
+        "anonymousMemory": "Pamięć anonimowa",
+        "cleanAppMounts": "Czyste montowania aplikacji",
+        "zygoteNext": "zygote_next",
+        "randomizedSockets": "Losowe gniazda",
+        "status": {
+          "detached": "Odłączono",
+          "tracing": "Śledzenie",
+          "active": "Aktywne",
+          "off": "Wyłączone",
+          "rebootRequired": "Wymagany restart",
+          "cleaned": "Wyczyszczono",
+          "exposed": "Widoczne",
+          "notPresent": "Brak"
+        }
       }
     },
     "actions": {
@@ -30,7 +48,8 @@
           "stopping": "Zatrzymywanie",
           "stopped": "Zatrzymano",
           "exiting": "Kończenie",
-          "unknown": "Nieznany"
+          "unknown": "Nieznany",
+          "autoDetached": "Automatycznie odłączono"
         },
         "button": {
           "start": "Start",
@@ -66,7 +85,23 @@
       "WebUIDevelopers": "Autorzy WebUI",
       "orginalDevelopers": "Oryginalni autorzy modułu",
       "moduleLicense": "Licencja modułu",
-      "WebUILicense": "Licencja WebUI"
+      "WebUILicense": "Licencja WebUI",
+      "anonymousMemory": {
+        "title": "Anonymous memory",
+        "description": "Load ReZygisk and modules into anonymous memory to hide file paths in maps. Reboot to apply."
+      },
+      "cleanZygoteNext": {
+        "title": "Clean zygote_next mounts (Android 17+)",
+        "description": "Isolate /system/bin/zygote_next mount namespace and detach /adb mounts. Reboot to apply."
+      },
+      "autoDetachInit": {
+        "title": "Auto-detach from init",
+        "description": "Detach ptrace from PID 1 once zygote injection completes (takes effect on reboot)"
+      },
+      "cleanAppMounts": {
+        "title": "Clean mounts for all apps",
+        "description": "Use a clean mount namespace for non-root apps without disabling Zygisk modules"
+      }
     },
     "mini_settings_language": {
       "title": "Zmień język"

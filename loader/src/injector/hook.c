@@ -31,8 +31,9 @@
 void *start_addr = NULL;
 size_t block_size = 0;
 
-dev_t self_dev;
-ino_t self_ino;
+dev_t self_dev = 0;
+ino_t self_ino = 0;
+char *self_path = NULL;
 
 /* INFO: Flag indices */
 enum {
@@ -335,6 +336,8 @@ DCL_HOOK_FUNC(int, pthread_attr_setstacksize, void *target, size_t size) {
                free it when we are really before our unmap. */
     free(zygisk_modules);
     zygisk_modules = NULL;
+    free(self_path);
+    self_path = NULL;
 
     plti_deinit(&plti_ctx);
 
@@ -523,7 +526,7 @@ static struct maps_info *get_loaded_libraries(void) {
   dl_iterate_phdr(collect_dl_libs, maps);
 
   /* INFO: 2.: ReZygisk itself (loaded via RCSOLoader) */
-  if (start_addr && block_size > 0 && self_dev) {
+  if (start_addr && block_size > 0 && self_dev && self_path) {
     struct map_entry *new_maps = realloc(maps->maps, (maps->length + 1) * sizeof(struct map_entry));
     if (!new_maps) {
       LOGE("Failed to reallocate memory for maps");
@@ -542,7 +545,7 @@ static struct maps_info *get_loaded_libraries(void) {
       .inode = self_ino,
       .perms = PROT_READ,
       .is_private = true,
-      .path = strdup("/data/adb/modules/rezygisk/lib" LP_SELECT("", "64") "/libzygisk.so")
+      .path = strdup(self_path)
     };
     if (!maps->maps[maps->length - 1].path) {
       LOGE("Failed to duplicate path for ReZygisk");
@@ -1096,8 +1099,13 @@ static bool load_modules_only(void) {
 
   for (size_t i = 0; i < ms.modules_count; i++) {
     const char *lib_path = ms.modules[i];
+    int mod_fd = ms.fds ? ms.fds[i] : -1;
 
-    if (!csoloader_load(&zygisk_modules[zygisk_module_length].lib, lib_path)) {
+    bool loaded = mod_fd >= 0
+      ? csoloader_load_fd(&zygisk_modules[zygisk_module_length].lib, mod_fd, lib_path)
+      : csoloader_load(&zygisk_modules[zygisk_module_length].lib, lib_path);
+
+    if (!loaded) {
       LOGE("Failed to load module [%s]", lib_path);
 
       /* INFO: In case a module failed to load, update the list of available modules
@@ -1105,18 +1113,18 @@ static bool load_modules_only(void) {
            Zygote library and the available modules in ReZygiskd. */
       /* TODO: Update the list of modules for ReZygisk monitor, so that it can update
                  for WebUI. That is simply cosmetic, though. */
-      rezygiskd_remove_module(i);
+      rezygiskd_remove_module(zygisk_module_length);
 
       continue;
     }
 
     struct stat st;
-    if (stat(lib_path, &st) != 0) {
+    if ((mod_fd >= 0 ? fstat(mod_fd, &st) : stat(lib_path, &st)) != 0) {
       PLOGE("Failed to stat module [%s]", lib_path);
 
       csoloader_unload(&zygisk_modules[zygisk_module_length].lib);
 
-      rezygiskd_remove_module(i);
+      rezygiskd_remove_module(zygisk_module_length);
 
       continue;
     }
@@ -1130,7 +1138,7 @@ static bool load_modules_only(void) {
 
       csoloader_unload(&zygisk_modules[zygisk_module_length].lib);
 
-      rezygiskd_remove_module(i);
+      rezygiskd_remove_module(zygisk_module_length);
 
       continue;
     }
@@ -1206,45 +1214,59 @@ static void rz_app_specialize_pre(struct zygisk_context *ctx) {
              any area.
   */
   uid_t uid = *ctx->args.app->uid;
-  if (IS_ISOLATED_SERVICE(uid) && ctx->args.app->app_data_dir) {
-    /* INFO: If the app is an isolated service, we use the UID of the
-               app's process data directory, which is the UID of the
-               app itself, which root implementations actually use.
-    */
-    const char *data_dir = (*ctx->env)->GetStringUTFChars(ctx->env, *ctx->args.app->app_data_dir, NULL);
-    if (!data_dir) {
-      LOGE("Failed to get app data directory");
+  bool isolated_unresolved = false;
+  if (IS_ISOLATED_SERVICE(uid)) {
+    if (!ctx->args.app->app_data_dir || !*ctx->args.app->app_data_dir) {
+      LOGW("Isolated service has null app data directory");
 
-      return;
+      isolated_unresolved = true;
+    } else {
+      /* INFO: If the app is an isolated service, we use the UID of the
+                 app's process data directory, which is the UID of the
+                 app itself, which root implementations actually use.
+      */
+      const char *data_dir = (*ctx->env)->GetStringUTFChars(ctx->env, *ctx->args.app->app_data_dir, NULL);
+      if (!data_dir) {
+        LOGE("Failed to get app data directory");
+
+        isolated_unresolved = true;
+      } else {
+        struct stat st;
+        if (stat(data_dir, &st) == -1) {
+          PLOGE("Failed to stat app data directory [%s]", data_dir);
+
+          isolated_unresolved = true;
+        } else {
+          uid = st.st_uid;
+          LOGD("Isolated service being related to UID %d, app data dir: %s", uid, data_dir);
+        }
+
+        (*ctx->env)->ReleaseStringUTFChars(ctx->env, *ctx->args.app->app_data_dir, data_dir);
+      }
     }
-
-    struct stat st;
-    if (stat(data_dir, &st) == -1) {
-      PLOGE("Failed to stat app data directory [%s]", data_dir);
-
-      (*ctx->env)->ReleaseStringUTFChars(ctx->env, *ctx->args.app->app_data_dir, data_dir);
-
-      return;
-    }
-
-    uid = st.st_uid;
-    LOGD("Isolated service being related to UID %d, app data dir: %s", uid, data_dir);
-
-    (*ctx->env)->ReleaseStringUTFChars(ctx->env, *ctx->args.app->app_data_dir, data_dir);
   }
 
   ctx->info_flags = rezygiskd_get_process_flags(uid, ctx->process);
+
+  /* INFO: If the owner of an isolated service could not be resolved, we can't tell if it
+             belongs to a DenyListed app. Failing open would leave root mounts visible, so
+             fail closed and treat it as DenyListed. */
+  if (isolated_unresolved && (ctx->info_flags & PROCESS_IS_MANAGER) == 0)
+    ctx->info_flags |= PROCESS_ON_DENYLIST;
+  bool in_denylist = (ctx->info_flags & PROCESS_ON_DENYLIST) == PROCESS_ON_DENYLIST;
+  bool clean_mns = in_denylist || (ctx->info_flags & PROCESS_CLEAN_MNS) == PROCESS_CLEAN_MNS;
+
   /* INFO: To ensure we are really using a clean mount namespace, we use
               the first process it as reference for clean mount namespace,
               before it even does something, so that it will be clean yet
               with expected mounts.
 
            To avoid duplication, we will bypass this update_mnt_ns if we
-             are going to execute it later, as the app will be in the
-             denylist.
+             are going to execute it later, as the app will receive a clean
+             mount namespace anyway.
   */
   if ((ctx->info_flags & PROCESS_IS_FIRST_STARTED) == PROCESS_IS_FIRST_STARTED &&
-      (ctx->info_flags & PROCESS_ON_DENYLIST) == 0 &&
+      !clean_mns &&
       (ctx->info_flags & PROCESS_IS_MANAGER) == 0
   ) {
     update_mnt_ns(Clean, true);
@@ -1279,9 +1301,8 @@ static void rz_app_specialize_pre(struct zygisk_context *ctx) {
            Knowing this, we update the mns before execution, so that they can still
              make changes to mounts in DenyListed processes without being reverted.
   */
-  bool in_denylist = (ctx->info_flags & PROCESS_ON_DENYLIST) == PROCESS_ON_DENYLIST;
-  if (in_denylist) {
-    FLAG_SET(ctx, DO_REVERT_UNMOUNT);
+  if (clean_mns) {
+    if (in_denylist) FLAG_SET(ctx, DO_REVERT_UNMOUNT);
     update_mnt_ns(Clean, false);
   }
 
@@ -1298,7 +1319,7 @@ static void rz_app_specialize_pre(struct zygisk_context *ctx) {
               modules are loaded and executed, so that the modules can have
               the chance to request it.
   */
-  if (!in_denylist && FLAG_GET(ctx, DO_REVERT_UNMOUNT))
+  if (!clean_mns && FLAG_GET(ctx, DO_REVERT_UNMOUNT))
     update_mnt_ns(Clean, false);
 }
 

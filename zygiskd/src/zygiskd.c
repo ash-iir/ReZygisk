@@ -40,10 +40,50 @@ struct rzd_info_payload {
 
 #define PATH_MODULES_DIR "/data/adb/modules"
 #define TMP_PATH "/data/adb/rezygisk"
-#define CONTROLLER_SOCKET TMP_PATH "/init_monitor"
-#define PATH_CP_NAME TMP_PATH "/" LP_SELECT("cp32.sock", "cp64.sock")
+#define MNS_KEEP_LIST_PATH "/data/adb/rezygisk_mns_keep.list"
+#define CONTROLLER_SOCKET get_controller_socket_path()
+#define PATH_CP_NAME get_cp_socket_path()
 #define ZYGISKD_FILE PATH_MODULES_DIR "/rezygisk/bin/zygiskd" LP_SELECT("32", "64")
 #define ZYGISKD_PATH "/data/adb/modules/rezygisk/bin/zygiskd" LP_SELECT("32", "64")
+
+static const char *get_socket_sid(void) {
+  static char cached_sid[32];
+  static bool sid_checked = false;
+
+  if (!sid_checked) {
+    sid_checked = true;
+    FILE *fp = fopen(TMP_PATH "/.sid", "r");
+    if (fp) {
+      if (fgets(cached_sid, sizeof(cached_sid), fp)) {
+        size_t len = strcspn(cached_sid, "\r\n");
+        cached_sid[len] = '\0';
+      }
+      fclose(fp);
+    }
+  }
+
+  return cached_sid;
+}
+
+static const char *get_controller_socket_path(void) {
+  static char path[108];
+  if (path[0] == '\0') {
+    const char *sid = get_socket_sid();
+    if (sid[0] != '\0') snprintf(path, sizeof(path), TMP_PATH "/%s_m", sid);
+    else snprintf(path, sizeof(path), TMP_PATH "/init_monitor");
+  }
+  return path;
+}
+
+static const char *get_cp_socket_path(void) {
+  static char path[108];
+  if (path[0] == '\0') {
+    const char *sid = get_socket_sid();
+    if (sid[0] != '\0') snprintf(path, sizeof(path), TMP_PATH "/%s" LP_SELECT("_3", "_6"), sid);
+    else snprintf(path, sizeof(path), TMP_PATH "/" LP_SELECT("cp32.sock", "cp64.sock"));
+  }
+  return path;
+}
 
 #ifdef __aarch64__
   #define ARCH_STR "arm64-v8a"
@@ -156,13 +196,65 @@ static void free_modules(struct Context *restrict context) {
   free(context->modules);
 }
 
+/* INFO: Re-reads the module list from disk. The daemon is long-lived, so without
+         this a module installed while it is running would stay invisible until
+         the daemon itself was restarted. */
+static void reload_modules(struct Context *restrict context) {
+  free_modules(context);
+  load_modules(context);
+}
+
 static int create_daemon_socket(void) {
   set_socket_create_context("u:r:zygote:s0");
 
   return unix_listener_from_path(PATH_CP_NAME);
 }
 
-static int spawn_companion(char *restrict argv[], char *restrict name, int lib_fd) {
+static bool is_process_in_mns_keep_list(const char *restrict process) {
+  if (process == NULL || process[0] == '\0') return false;
+
+  FILE *fp = fopen(MNS_KEEP_LIST_PATH, "r");
+  if (fp == NULL) return false;
+
+  const char *colon = strchr(process, ':');
+  size_t pkg_len = colon != NULL ? (size_t)(colon - process) : strlen(process);
+
+  char line[PROCESS_NAME_MAX_LEN + 64];
+  bool matched = false;
+  while (fgets(line, sizeof(line), fp) != NULL) {
+    size_t raw_len = strlen(line);
+    if (raw_len == sizeof(line) - 1 && line[raw_len - 1] != '\n') {
+      int ch;
+      while ((ch = fgetc(fp)) != '\n' && ch != EOF) {}
+    }
+
+    char *start = line;
+    while (*start == ' ' || *start == '\t') start++;
+
+    if (*start == '\0' || *start == '\n' || *start == '\r' || *start == '#') continue;
+
+    char *hash = strchr(start, '#');
+    if (hash != NULL) *hash = '\0';
+
+    size_t len = strlen(start);
+    while (len > 0 && (start[len - 1] == '\n' || start[len - 1] == '\r' ||
+                       start[len - 1] == ' ' || start[len - 1] == '\t')) {
+      start[--len] = '\0';
+    }
+    if (len == 0) continue;
+
+    if (strcmp(start, process) == 0 ||
+        (len == pkg_len && strncmp(start, process, pkg_len) == 0)) {
+      matched = true;
+      break;
+    }
+  }
+
+  fclose(fp);
+  return matched;
+}
+
+static int spawn_companion(char *restrict name, int lib_fd) {
   int sockets[2];
   if (socketpair(AF_UNIX, SOCK_STREAM, 0, sockets) == -1) {
     LOGE("Failed creating socket pair.");
@@ -253,17 +345,7 @@ static int spawn_companion(char *restrict argv[], char *restrict name, int lib_f
     exit(1);
   }
 
-  char *process = argv[0];
-  char nice_name[256];
-  char *last = strrchr(process, '/');
-  if (last == NULL) {
-    snprintf(nice_name, sizeof(nice_name), "%s", process);
-  } else {
-    snprintf(nice_name, sizeof(nice_name), "%s", last + 1);
-  }
-
-  char process_name[256];
-  snprintf(process_name, sizeof(process_name), "%s-%s", nice_name, name);
+  char process_name[] = "binder:0_1";
 
   char companion_fd_str[32];
   snprintf(companion_fd_str, sizeof(companion_fd_str), "%d", companion_fd);
@@ -283,6 +365,7 @@ static int spawn_companion(char *restrict argv[], char *restrict name, int lib_f
 
 /* WARNING: Dynamic memory based */
 void zygiskd_start(char *restrict argv[]) {
+  (void)argv;
   /* INFO: When implementation is None or Multiple, it won't set the values
             for the context, causing it to have garbage values. In response
             to that, "= { 0 }" is used to ensure that the values are clean. */
@@ -370,6 +453,8 @@ void zygiskd_start(char *restrict argv[]) {
   while (1) {
     int client_fd = accept(socket_fd, NULL, NULL);
     if (client_fd == -1) {
+      if (errno == EINTR) continue;
+
       LOGE("accept: %s", strerror(errno));
 
       break;
@@ -382,13 +467,13 @@ void zygiskd_start(char *restrict argv[]) {
 
       close(client_fd);
 
-      break;
+      continue;
     } else if (len == 0) {
       LOGI("Client disconnected");
 
       close(client_fd);
 
-      break;
+      continue;
     }
 
     enum DaemonSocketAction action = (enum DaemonSocketAction)action8;
@@ -404,12 +489,9 @@ void zygiskd_start(char *restrict argv[]) {
         break;
       }
       case ZygoteRestart: {
-        for (size_t i = 0; i < context.len; i++) {
-          if (context.modules[i].companion <= -1) continue;
+        LOGI("Zygote restarted, rescanning modules");
 
-          close(context.modules[i].companion);
-          context.modules[i].companion = -1;
-        }
+        reload_modules(&context);
 
         break;
       }
@@ -442,6 +524,12 @@ void zygiskd_start(char *restrict argv[]) {
           }
           if (uid_should_umount(uid, (const char *const)process)) {
             flags |= PROCESS_ON_DENYLIST;
+          }
+          if ((flags & PROCESS_GRANTED_ROOT) == 0 &&
+              ((APP_ID(uid)) >= 10000 || strcmp(process, "webview_zygote") == 0) &&
+              access("/data/adb/rezygisk_clean_app_mns", F_OK) == 0 &&
+              !is_process_in_mns_keep_list(process)) {
+            flags |= PROCESS_CLEAN_MNS;
           }
         }
 
@@ -530,6 +618,12 @@ void zygiskd_start(char *restrict argv[]) {
 
             break;
           }
+
+          if (write_fd(client_fd, context.modules[i].lib_fd) == -1) {
+            LOGE("Failed writing module library fd.");
+
+            break;
+          }
         }
 
         break;
@@ -559,7 +653,7 @@ void zygiskd_start(char *restrict argv[]) {
         }
 
         if (module->companion <= -1) {
-          module->companion = spawn_companion(argv, module->name, module->lib_fd);
+          module->companion = spawn_companion(module->name, module->lib_fd);
 
           if (module->companion >= 0) {
             LOGI(" - Spawned companion for \"%s\": %d", module->name, module->companion);

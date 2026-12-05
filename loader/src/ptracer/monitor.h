@@ -12,6 +12,9 @@ enum rezygiskd_command {
   STOP = 2,
   EXIT = 3,
 
+  /* CLI-only commands (not sent by the daemon) */
+  RELOAD = 10,
+
   /* sent from daemon */
   ZYGOTE64_INJECTED = 4,
   ZYGOTE32_INJECTED = 5,

@@ -19,6 +19,24 @@
           "notInjected": "Chưa can thiệp",
           "unknown": "Không xác định"
         }
+      },
+      "stealth": {
+        "title": "Ẩn danh & Chẩn đoán",
+        "initTracerPid": "init TracerPid",
+        "anonymousMemory": "Bộ nhớ ẩn danh",
+        "cleanAppMounts": "Dọn gắn kết ứng dụng",
+        "zygoteNext": "zygote_next",
+        "randomizedSockets": "Socket ngẫu nhiên",
+        "status": {
+          "detached": "Đã tách",
+          "tracing": "Đang theo dõi",
+          "active": "Hoạt động",
+          "off": "Tắt",
+          "rebootRequired": "Cần khởi động lại",
+          "cleaned": "Đã dọn",
+          "exposed": "Bị lộ",
+          "notPresent": "Không có"
+        }
       }
     },
     "actions": {
@@ -30,7 +48,8 @@
           "stopping": "Đang Dừng",
           "stopped": "Đã Dừng",
           "exiting": "Đã Thoát",
-          "unknown": "Không Xác Định"
+          "unknown": "Không Xác Định",
+          "autoDetached": "Tự động tách"
         },
         "button": {
           "start": "Chạy",
@@ -65,7 +84,23 @@
       "moduleDevelopers": "Những nhà phát triển mô-đun",
       "WebUIDevelopers": "Những nhà phát triển WebUI",
       "orginalDevelopers": "Những nhà phát triển mô-đun gốc",
-      "moduleLicense": "Giấy phép bản quyền mô-đun"
+      "moduleLicense": "Giấy phép bản quyền mô-đun",
+      "anonymousMemory": {
+        "title": "Anonymous memory",
+        "description": "Load ReZygisk and modules into anonymous memory to hide file paths in maps. Reboot to apply."
+      },
+      "cleanZygoteNext": {
+        "title": "Clean zygote_next mounts (Android 17+)",
+        "description": "Isolate /system/bin/zygote_next mount namespace and detach /adb mounts. Reboot to apply."
+      },
+      "autoDetachInit": {
+        "title": "Auto-detach from init",
+        "description": "Detach ptrace from PID 1 once zygote injection completes (takes effect on reboot)"
+      },
+      "cleanAppMounts": {
+        "title": "Clean mounts for all apps",
+        "description": "Use a clean mount namespace for non-root apps without disabling Zygisk modules"
+      }
     },
     "mini_settings_language": {
       "title": "Thay đổi ngôn ngữ"

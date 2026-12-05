@@ -19,6 +19,24 @@
           "notInjected": "Not Injected",
           "unknown": "Unknown"
         }
+      },
+      "stealth": {
+        "title": "Stealth & Diagnostics",
+        "initTracerPid": "init TracerPid",
+        "anonymousMemory": "Anonymous Memory",
+        "cleanAppMounts": "Clean App Mounts",
+        "zygoteNext": "zygote_next",
+        "randomizedSockets": "Randomized Sockets",
+        "status": {
+          "detached": "Detached",
+          "tracing": "Tracing",
+          "active": "Active",
+          "off": "Off",
+          "rebootRequired": "Reboot required",
+          "cleaned": "Cleaned",
+          "exposed": "Exposed",
+          "notPresent": "Not present"
+        }
       }
     },
     "actions": {
@@ -30,7 +48,8 @@
           "stopping": "Stopping",
           "stopped": "Stopped",
           "exiting": "Exiting",
-          "unknown": "Unknown"
+          "unknown": "Unknown",
+          "autoDetached": "Auto-detached"
         },
         "button": {
           "start": "Start",
@@ -65,7 +84,23 @@
       "moduleDevelopers": "Module Developer(s)",
       "WebUIDevelopers": "WebUI Developer(s)",
       "orginalDevelopers": "Original Module Developer(s)",
-      "moduleLicense": "Module License"
+      "moduleLicense": "Module License",
+      "anonymousMemory": {
+        "title": "Anonymous memory",
+        "description": "Load ReZygisk and modules into anonymous memory to hide file paths in maps. Reboot to apply."
+      },
+      "cleanZygoteNext": {
+        "title": "Clean zygote_next mounts (Android 17+)",
+        "description": "Isolate /system/bin/zygote_next mount namespace and detach /adb mounts. Reboot to apply."
+      },
+      "autoDetachInit": {
+        "title": "Auto-detach from init",
+        "description": "Detach ptrace from PID 1 once zygote injection completes (takes effect on reboot)"
+      },
+      "cleanAppMounts": {
+        "title": "Clean mounts for all apps",
+        "description": "Use a clean mount namespace for non-root apps without disabling Zygisk modules"
+      }
     },
     "mini_settings_language": {
       "title": "Change language"

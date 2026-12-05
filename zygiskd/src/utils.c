@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <errno.h>
+#include <inttypes.h>
 
 #include <fcntl.h>
 #include <poll.h>
@@ -694,7 +695,11 @@ bool umount_root(struct root_impl impl) {
     bool should_unmount = false;
     if (strcmp(mount.source, source_name) == 0 || (impl.impl == Magisk && strcmp(mount.source, "worker") == 0)) should_unmount = true;
     if (strncmp(mount.target, "/data/adb/modules", strlen("/data/adb/modules")) == 0) should_unmount = true;
-    if (strncmp(mount.root, "/adb/modules/", strlen("/adb/modules/")) == 0) should_unmount = true;
+    if (strncmp(mount.root, "/adb/", strlen("/adb/")) == 0) should_unmount = true;
+    if (strcmp(mount.type, "overlay") == 0 &&
+        (strstr(mount.fs_option, "/data/adb") != NULL || strstr(mount.fs_option, "/adb/") != NULL)) {
+      should_unmount = true;
+    }
 
     if (!should_unmount) continue;
 
@@ -733,18 +738,109 @@ bool umount_root(struct root_impl impl) {
   return true;
 }
 
+static void lock_clean_mns_propagation(void) {
+  static const char *const paths[] = {
+    "/apex", "/system", "/vendor", "/product", "/system_ext",
+    "/odm", "/oem", "/system_dlkm", "/vendor_dlkm"
+  };
+
+  for (size_t i = 0; i < sizeof(paths) / sizeof(paths[0]); i++) {
+    if (mount(NULL, paths[i], NULL, MS_REC | MS_PRIVATE, NULL) == -1 &&
+        errno != ENOENT && errno != EINVAL) {
+      LOGW("Failed to set MS_PRIVATE on %s: %s", paths[i], strerror(errno));
+    }
+  }
+}
+
+static uint64_t hash_root_mounts(int mountinfo_fd) {
+  FILE *fp = NULL;
+  if (mountinfo_fd >= 0) {
+    if (lseek(mountinfo_fd, 0, SEEK_SET) != (off_t)-1) {
+      int dup_fd = fcntl(mountinfo_fd, F_DUPFD_CLOEXEC, 0);
+      if (dup_fd >= 0) {
+        fp = fdopen(dup_fd, "r");
+        if (fp == NULL) close(dup_fd);
+      }
+    }
+  }
+  if (fp == NULL) {
+    fp = fopen("/proc/self/mountinfo", "r");
+    if (fp == NULL) return 0;
+  }
+
+  uint64_t hash = 14695981039346656037ULL;
+  char line[PATH_MAX];
+  while (fgets(line, sizeof(line), fp) != NULL) {
+    const char *ovl = strstr(line, " - overlay ");
+    bool is_overlay_adb = (ovl != NULL &&
+                           (strstr(ovl, "/data/adb") != NULL || strstr(ovl, "/adb/") != NULL));
+    if (is_overlay_adb ||
+        strstr(line, " /adb/") != NULL ||
+        strstr(line, "/data/adb/modules") != NULL ||
+        strstr(line, " KSU ") != NULL ||
+        strstr(line, " magisk ") != NULL ||
+        strstr(line, " APatch ") != NULL ||
+        strstr(line, " worker ") != NULL) {
+      for (const unsigned char *p = (const unsigned char *)line; *p != '\0'; p++) {
+        hash ^= (uint64_t)(*p);
+        hash *= 1099511628211ULL;
+      }
+    }
+  }
+
+  fclose(fp);
+  return hash;
+}
+
 int save_mns_fd(int pid, enum MountNamespaceState mns_state, struct root_impl impl) {
   static int clean_namespace_fd = -1;
   static int mounted_namespace_fd = -1;
+  static int mountinfo_fd = -1;
+  static uint64_t clean_mns_hash = 0;
+  static bool clean_mns_hash_valid = false;
+  static bool clean_mns_needs_retry = false;
 
-  if (mns_state == Clean && clean_namespace_fd != -1) return clean_namespace_fd;
+  uint64_t cur_hash = 0;
+  int old_clean_fd = -1;
+  if (mns_state == Clean) {
+    if (mountinfo_fd == -1) {
+      mountinfo_fd = open("/proc/self/mountinfo", O_RDONLY | O_CLOEXEC);
+    }
+
+    bool need_hash = (clean_namespace_fd == -1 || !clean_mns_hash_valid ||
+                      mountinfo_fd == -1 || clean_mns_needs_retry);
+    if (!need_hash) {
+      struct pollfd pfd = {
+        .fd = mountinfo_fd,
+        .events = POLLPRI,
+        .revents = 0
+      };
+      int pret = poll(&pfd, 1, 0);
+      if (pret == 0) {
+        return clean_namespace_fd;
+      }
+    }
+
+    cur_hash = hash_root_mounts(mountinfo_fd);
+    if (clean_namespace_fd != -1) {
+      if (clean_mns_hash_valid && cur_hash == clean_mns_hash) {
+        clean_mns_needs_retry = false;
+        return clean_namespace_fd;
+      }
+
+      LOGI("Refreshing clean mount namespace after root mount change (0x%" PRIx64 " -> 0x%" PRIx64 ")",
+           clean_mns_hash, cur_hash);
+      clean_mns_needs_retry = true;
+      old_clean_fd = clean_namespace_fd;
+    }
+  }
   if (mns_state == Mounted && mounted_namespace_fd != -1) return mounted_namespace_fd;
 
   int sockets[2];
   if (socketpair(AF_UNIX, SOCK_STREAM, 0, sockets) == -1) {
     LOGE("socketpair: %s", strerror(errno));
 
-    return -1;
+    return old_clean_fd;
   }
 
   int socket_parent = sockets[0];
@@ -757,7 +853,7 @@ int save_mns_fd(int pid, enum MountNamespaceState mns_state, struct root_impl im
     close(socket_parent);
     close(socket_child);
 
-    return -1;
+    return old_clean_fd;
   }
 
   if (fork_pid == 0) {
@@ -773,7 +869,18 @@ int save_mns_fd(int pid, enum MountNamespaceState mns_state, struct root_impl im
     }
 
     if (mns_state == Clean) {
-      unshare(CLONE_NEWNS);
+      if (unshare(CLONE_NEWNS) == -1) {
+        LOGE("unshare(CLONE_NEWNS) failed: %s", strerror(errno));
+
+        if (write_uint8_t(socket_child, 0) == -1)
+          LOGE("Failed to write to socket_child: %s", strerror(errno));
+
+        goto finalize_mns_fork;
+      }
+
+      if (mount(NULL, "/", NULL, MS_REC | MS_SLAVE, NULL) == -1) {
+        LOGW("Failed to set root MS_SLAVE: %s", strerror(errno));
+      }
 
       if (!umount_root(impl)) {
         LOGE("Failed to umount root");
@@ -783,6 +890,8 @@ int save_mns_fd(int pid, enum MountNamespaceState mns_state, struct root_impl im
 
         goto finalize_mns_fork;
       }
+
+      lock_clean_mns_propagation();
     }
 
     if (write_uint8_t(socket_child, 1) == -1) {
@@ -810,28 +919,31 @@ int save_mns_fd(int pid, enum MountNamespaceState mns_state, struct root_impl im
     LOGE("Failed to read from socket_parent: %s", strerror(errno));
 
     close(socket_parent);
+    waitpid(fork_pid, NULL, 0);
 
-    return -1;
+    return old_clean_fd;
   }
 
   if (!has_succeeded) {
     LOGE("Failed to umount root");
 
     close(socket_parent);
+    waitpid(fork_pid, NULL, 0);
 
-    return -1;
+    return old_clean_fd;
   }
 
   char ns_path[PATH_MAX];
   snprintf(ns_path, PATH_MAX, "/proc/%d/ns/mnt", fork_pid);
 
-  int ns_fd = open(ns_path, O_RDONLY);
+  int ns_fd = open(ns_path, O_RDONLY | O_CLOEXEC);
   if (ns_fd == -1) {
     LOGE("open: %s", strerror(errno));
 
     close(socket_parent);
+    waitpid(fork_pid, NULL, 0);
 
-    return -1;
+    return old_clean_fd;
   }
 
   uint8_t opened_signal = 1;
@@ -840,26 +952,37 @@ int save_mns_fd(int pid, enum MountNamespaceState mns_state, struct root_impl im
 
     close(ns_fd);
     close(socket_parent);
+    waitpid(fork_pid, NULL, 0);
 
-    return -1;
+    return old_clean_fd;
   }
 
   if (close(socket_parent) == -1) {
     LOGE("Failed to close socket_parent: %s", strerror(errno));
 
     close(ns_fd);
+    waitpid(fork_pid, NULL, 0);
 
-    return -1;
+    return old_clean_fd;
   }
 
   if (waitpid(fork_pid, NULL, 0) == -1) {
     LOGE("waitpid: %s", strerror(errno));
 
-    return -1;
+    close(ns_fd);
+
+    return old_clean_fd;
   }
 
-  if (mns_state == Clean) clean_namespace_fd = ns_fd;
-  else if (mns_state == Mounted) mounted_namespace_fd = ns_fd;
+  if (mns_state == Clean) {
+    clean_namespace_fd = ns_fd;
+    clean_mns_hash = cur_hash;
+    clean_mns_hash_valid = true;
+    clean_mns_needs_retry = false;
+    if (old_clean_fd != -1) close(old_clean_fd);
+  } else if (mns_state == Mounted) {
+    mounted_namespace_fd = ns_fd;
+  }
 
   return ns_fd;
 }

@@ -19,6 +19,24 @@
           "notInjected": "لم يتم الحقن",
           "unknown": "غير معروف"
         }
+      },
+      "stealth": {
+        "title": "التخفي والتشخيص",
+        "initTracerPid": "init TracerPid",
+        "anonymousMemory": "الذاكرة المجهولة",
+        "cleanAppMounts": "تنظيف نقاط تحميل التطبيقات",
+        "zygoteNext": "zygote_next",
+        "randomizedSockets": "مقابس عشوائية",
+        "status": {
+          "detached": "مفصول",
+          "tracing": "قيد التتبع",
+          "active": "نشط",
+          "off": "متوقف",
+          "rebootRequired": "يلزم إعادة التشغيل",
+          "cleaned": "نظيف",
+          "exposed": "مكشوف",
+          "notPresent": "غير موجود"
+        }
       }
     },
     "actions": {
@@ -30,7 +48,8 @@
           "stopping": "جارٍ الإيقاف",
           "stopped": "متوقف",
           "exiting": "جارٍ الخروج",
-          "unknown": "غير معروف"
+          "unknown": "غير معروف",
+          "autoDetached": "فصل تلقائي"
         },
         "button": {
           "start": "تشغيل",
@@ -65,7 +84,23 @@
       "moduleDevelopers": "مطورو الإضافة",
       "WebUIDevelopers": "مطورو WebUI",
       "orginalDevelopers": "المطورون الأصليون للإضافة",
-      "moduleLicense": "ترخيص الإضافة"
+      "moduleLicense": "ترخيص الإضافة",
+      "anonymousMemory": {
+        "title": "Anonymous memory",
+        "description": "Load ReZygisk and modules into anonymous memory to hide file paths in maps. Reboot to apply."
+      },
+      "cleanZygoteNext": {
+        "title": "Clean zygote_next mounts (Android 17+)",
+        "description": "Isolate /system/bin/zygote_next mount namespace and detach /adb mounts. Reboot to apply."
+      },
+      "autoDetachInit": {
+        "title": "Auto-detach from init",
+        "description": "Detach ptrace from PID 1 once zygote injection completes (takes effect on reboot)"
+      },
+      "cleanAppMounts": {
+        "title": "Clean mounts for all apps",
+        "description": "Use a clean mount namespace for non-root apps without disabling Zygisk modules"
+      }
     },
     "mini_settings_language": {
       "title": "تغيير اللغة"
