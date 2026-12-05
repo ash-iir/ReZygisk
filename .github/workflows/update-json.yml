@@ -1,0 +1,80 @@
+name: Update updater metadata
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v6
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Sync update.json and CHANGELOG.md
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          set -euo pipefail
+
+          rm -rf /tmp/release && mkdir -p /tmp/release
+          gh release download "$TAG" --repo "$REPO" --pattern '*-release.zip' --dir /tmp/release --clobber
+          ZIP=$(find /tmp/release -maxdepth 1 -name '*-release.zip' -print -quit)
+          if [ -z "$ZIP" ]; then
+            echo "No *-release.zip asset found for $TAG"
+            exit 1
+          fi
+
+          VERSION=$(unzip -p "$ZIP" module.prop | sed -n 's/^version=//p' | head -n1)
+          CODE=$(unzip -p "$ZIP" module.prop | sed -n 's/^versionCode=//p' | head -n1)
+          URL=$(gh release view "$TAG" --repo "$REPO" --json assets --jq '.assets[] | select(.name | endswith("-release.zip")) | .browser_download_url' | head -n1)
+          if [ -z "$VERSION" ] || [ -z "$CODE" ] || [ -z "$URL" ]; then
+            echo "Could not read version, versionCode or asset URL from $TAG"
+            exit 1
+          fi
+
+          python3 - "$VERSION" "$CODE" "$URL" <<'PY'
+          import json
+          import sys
+
+          version, code, url = sys.argv[1], int(sys.argv[2]), sys.argv[3]
+          data = {
+              "version": version,
+              "versionCode": code,
+              "zipUrl": url,
+              "changelog": "https://raw.githubusercontent.com/ash-iir/ReZygisk/refs/heads/main/CHANGELOG.md",
+          }
+          with open("update.json", "w", encoding="utf-8") as f:
+              json.dump(data, f, indent=2)
+              f.write("\n")
+          print(f"update.json -> {version} ({code})")
+          PY
+
+          gh release view "$TAG" --repo "$REPO" --json body --jq '.body' > /tmp/release-body.md
+          {
+            echo "# Changelog"
+            echo
+            echo "## ${VERSION}"
+            echo
+            cat /tmp/release-body.md
+            echo
+          } > CHANGELOG.md
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add update.json CHANGELOG.md
+          if git diff --cached --quiet; then
+            echo "Nothing to commit"
+            exit 0
+          fi
+          git commit -m "chore(updater): sync metadata for ${TAG}"
+          git pull --rebase origin main
+          git push origin HEAD:main
