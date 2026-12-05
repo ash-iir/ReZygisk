@@ -84,6 +84,20 @@ bool inject_on_main(int pid, const char *lib_path, uintptr_t libc_init_target, u
   }
 
   void *libc_return_addr = find_module_return_addr(map, "libc.so");
+  /* FIX(ptracer-audit F7): with a NULL return address a crash at PC 0 inside the
+           injector would compare equal to libc_return_addr and be reported as success. */
+  if (!libc_return_addr) {
+    LOGE("Failed to find libc.so non-exec mapping for return address");
+
+    free_maps(local_map);
+    free_maps(map);
+
+    backup.REG_IP = (long)libc_init_target;
+    set_regs(pid, &backup);
+
+    return false;
+  }
+
   uintptr_t remote_base = 0, injector_entry = 0;
   size_t remote_size = 0;
   bool use_anon_mem = false;

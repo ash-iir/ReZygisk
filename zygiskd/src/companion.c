@@ -24,7 +24,7 @@ struct companion_module_thread_args {
   zygisk_companion_entry entry;
 };
 
-zygisk_companion_entry load_module(int fd) {
+static zygisk_companion_entry load_module(int fd) {
   char path[PATH_MAX];
   snprintf(path, sizeof(path), "/proc/self/fd/%d", fd);
 
@@ -48,7 +48,7 @@ zygisk_companion_entry load_module(int fd) {
 }
 
 /* WARNING: Dynamic memory based */
-void *entry_thread(void *arg) {
+static void *entry_thread(void *arg) {
   struct companion_module_thread_args *args = (struct companion_module_thread_args *)arg;
 
   int fd = args->fd;

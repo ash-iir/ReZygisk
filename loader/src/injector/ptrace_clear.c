@@ -14,8 +14,9 @@
 
 #include "ptrace_clear.h"
 
-static bool seccomp_filters_visible() {
-  FILE *status_file = fopen("/proc/self/status", "r");
+static bool seccomp_filters_visible(void) {
+  /* FIX(injector-audit): "e" = O_CLOEXEC. */
+  FILE *status_file = fopen("/proc/self/status", "re");
   if (!status_file) {
     PLOGE("open /proc/self/status");
 
@@ -36,7 +37,7 @@ static bool seccomp_filters_visible() {
   return false;
 }
 
-void perform_ptrace_message_clear() {
+void perform_ptrace_message_clear(void) {
   /* INFO: Since kernel 5.10, Seccomp filters are visible, making hiding via seccomp event unusable */
   if (seccomp_filters_visible()) {
     LOGD("Seccomp filters are visible, skipping using hiding via seccomp event");
@@ -44,7 +45,8 @@ void perform_ptrace_message_clear() {
     return;
   }
 
-  int rnd_fd = open("/dev/urandom", O_RDONLY);
+  /* FIX(injector-audit): O_CLOEXEC so the fd can't leak across an exec in another thread. */
+  int rnd_fd = open("/dev/urandom", O_RDONLY | O_CLOEXEC);
   if (rnd_fd == -1) {
     PLOGE("open /dev/urandom");
 
@@ -52,7 +54,7 @@ void perform_ptrace_message_clear() {
   }
 
   uint32_t args[4] = { 0 };
-  if (read(rnd_fd, &args, sizeof(args)) != sizeof(args)) {
+  if (TEMP_FAILURE_RETRY(read(rnd_fd, &args, sizeof(args))) != (ssize_t)sizeof(args)) {
     PLOGE("read /dev/urandom");
 
     close(rnd_fd);

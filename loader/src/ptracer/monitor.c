@@ -458,7 +458,7 @@ static pid_t find_init_child_by_cmdline(const char *target_name) {
   if (!dir) return -1;
 
   pid_t found = -1;
-  struct dirent *de;
+  const struct dirent *de;
   while ((de = readdir(dir)) != NULL) {
     if (!isdigit((unsigned char)de->d_name[0])) continue;
     pid_t pid = (pid_t)atoi(de->d_name);
@@ -637,6 +637,10 @@ bool rezygiskd_listener_init() {
   if (bind(monitor_sock_fd, (struct sockaddr *)&addr, socklen) == -1) {
     PLOGE("bind socket");
 
+    /* FIX: the socket fd was leaked on the bind failure path. */
+    close(monitor_sock_fd);
+    monitor_sock_fd = -1;
+
     return false;
   }
 
@@ -721,10 +725,15 @@ void rezygiskd_listener_callback() {
         } else if (tracing_state == STOPPED) {
           LOGI("Start tracing init");
 
-          ptrace(PTRACE_SEIZE, 1, 0, PTRACE_O_TRACEFORK);
-
-          tracing_state = TRACING;
-          monitor_stop_reason = NULL;
+          /* FIX: the return value was ignored, so a failed SEIZE (e.g. EPERM,
+                   another tracer) still flipped us to TRACING and the status
+                   showed a green monitor while init was not traced at all. */
+          if (ptrace(PTRACE_SEIZE, 1, 0, PTRACE_O_TRACEFORK) == -1) {
+            PLOGE("failed to seize init on START");
+          } else {
+            tracing_state = TRACING;
+            monitor_stop_reason = NULL;
+          }
         }
 
         update_status(NULL);
@@ -735,10 +744,18 @@ void rezygiskd_listener_callback() {
         if (tracing_state == TRACING) {
           LOGI("Stop tracing requested");
 
+          /* FIX: only enter STOPPING if the interrupt was delivered; detach
+                   happens solely on init's PTRACE_EVENT_STOP, so a failed
+                   interrupt left us wedged in STOPPING forever. */
+          if (ptrace(PTRACE_INTERRUPT, 1, 0, 0) == -1) {
+            PLOGE("failed to interrupt init for STOP");
+
+            break;
+          }
+
           tracing_state = STOPPING;
           monitor_stop_reason = "user requested";
 
-          ptrace(PTRACE_INTERRUPT, 1, 0, 0);
           update_status(NULL);
         }
 
@@ -817,18 +834,23 @@ void rezygiskd_listener_callback() {
         }
 
         environment_information->modules_len = info->modules_count;
-        environment_information->modules = info->modules_count > 0 ? malloc(info->modules_count * sizeof(char *)) : NULL;
+        /* FIX: calloc() rather than malloc() - modules_count is attacker/daemon
+                 supplied, so the count * sizeof multiplication could overflow,
+                 and zeroing keeps the array NULL-filled if we bail part way. */
+        environment_information->modules = info->modules_count > 0 ? calloc(info->modules_count, sizeof(char *)) : NULL;
         if (info->modules_count > 0 && environment_information->modules == NULL) {
           PLOGE("malloc %s modules", daemon_name);
 
           free((void *)environment_information->root_impl);
           environment_information->root_impl = NULL;
+          /* FIX: clear the length too, it was left pointing at a NULL array. */
+          environment_information->modules_len = 0;
 
           break;
         }
 
-        char *raw_modules = info->data;
-        char *end = (char *)msg + nread;
+        const char *raw_modules = info->data;
+        const char *end = (const char *)msg + nread;
 
         /* INFO: Retrieve the list of n NULL-terminated strings, one after the other */
         size_t i;
@@ -865,6 +887,9 @@ void rezygiskd_listener_callback() {
 
           free((void *)environment_information->modules);
           environment_information->modules = NULL;
+          /* FIX: reset the length; leaving it non-zero with modules == NULL
+                   made later shutdown/update_status loops trust a stale count. */
+          environment_information->modules_len = 0;
 
           break;
       }
@@ -954,14 +979,18 @@ static bool ensure_daemon_created(bool is_64bit) {
   }
 
   if (pid == 0) {
-    char daemon_name[PATH_MAX] = "./bin/zygiskd";
-    strcat(daemon_name, is_64bit ? "64" : "32");
+    /* FIX: snprintf instead of strcat into a partly-initialised buffer. */
+    char daemon_name[PATH_MAX];
+    snprintf(daemon_name, sizeof(daemon_name), "./bin/zygiskd%s", is_64bit ? "64" : "32");
 
     execl(daemon_name, daemon_name, NULL);
 
     PLOGE("exec ReZygiskd%s failed", is_64bit ? "64" : "32");
 
-    exit(1);
+    /* FIX: _exit() in a forked child - exit() would run atexit handlers and
+             flush stdio buffers inherited from the monitor, duplicating its
+             pending output. */
+    _exit(1);
   }
 
   status->supported = true;
@@ -1172,9 +1201,16 @@ void sigchld_listener_callback() {
 
     int pid;
     while ((pid = waitpid(-1, &sigchld_status, __WALL | WNOHANG)) != 0) {
+      /* FIX: on waitpid() failure the old code logged but fell through and
+               then handled a phantom pid == -1 against a *stale*
+               sigchld_status. With WNOHANG a persistent error (e.g. ECHILD)
+               also made the outer while spin forever burning CPU. Break out
+               of the drain loop on any -1 instead; EINTR is retried. */
       if (pid == -1) {
-        if (tracing_state == STOPPED && errno == ECHILD) break;
-        PLOGE("waitpid");
+        if (errno == EINTR) continue;
+        if (!(tracing_state == STOPPED && errno == ECHILD)) PLOGE("waitpid");
+
+        break;
       }
 
       if (pid == 1) {
@@ -1320,7 +1356,7 @@ void sigchld_listener_callback() {
 
                 if (p == 0) {
                   char pid_str[32];
-                  sprintf(pid_str, "%d", pid);
+                  snprintf(pid_str, sizeof(pid_str), "%d", pid);
 
                   LOGI("exec tracer command: %s trace %s --restart%s", tracer, pid_str, is_tango ? " --tango" : "");
 
@@ -1342,7 +1378,8 @@ void sigchld_listener_callback() {
                   PLOGE("exec");
 
                   kill(pid, SIGKILL);
-                  exit(1);
+                  /* FIX: _exit() in the forked child (see ensure_daemon_created). */
+                  _exit(1);
                 } else if (p == -1) {
                   PLOGE("fork");
 
@@ -1614,13 +1651,13 @@ static void load_previous_zygote_state(void) {
     if (end != NULL) {
       *end = '\0';
 
-      char *injected64 = strstr(zygote, "\"64\"");
+      const char *injected64 = strstr(zygote, "\"64\"");
       if (injected64 != NULL) {
         injected64 = strchr(injected64, ':');
         if (injected64 != NULL) status64.zygote_injected = strtol(injected64 + 1, NULL, 10) != 0;
       }
 
-      char *injected32 = strstr(zygote, "\"32\"");
+      const char *injected32 = strstr(zygote, "\"32\"");
       if (injected32 != NULL) {
         injected32 = strchr(injected32, ':');
         if (injected32 != NULL) status32.zygote_injected = strtol(injected32 + 1, NULL, 10) != 0;
@@ -1672,7 +1709,11 @@ void init_monitor() {
 
   if (!claim_init_tracer()) exit(1);
 
-  monitor_events_init();
+  /* FIX: these return values were ignored. If epoll setup or either
+           registration failed, the monitor kept init PTRACE_SEIZEd while never
+           servicing SIGCHLD, so every init fork-event-stop would hang init.
+           Fail fast instead; on exit the kernel auto-detaches init. */
+  if (!monitor_events_init()) exit(1);
 
   if (!rezygiskd_listener_init()) {
     LOGE("failed to create socket");
@@ -1682,7 +1723,12 @@ void init_monitor() {
     exit(1);
   }
 
-  monitor_events_register_event(rezygiskd_listener_callback, monitor_sock_fd, EPOLLIN | EPOLLET);
+  if (!monitor_events_register_event(rezygiskd_listener_callback, monitor_sock_fd, EPOLLIN | EPOLLET)) {
+    rezygiskd_listener_stop();
+    close(monitor_epoll_fd);
+
+    exit(1);
+  }
 
   if (sigchld_listener_init() == false) {
     LOGE("failed to create signalfd");
@@ -1693,7 +1739,13 @@ void init_monitor() {
     exit(1);
   }
 
-  monitor_events_register_event(sigchld_listener_callback, sigchld_signal_fd, EPOLLIN | EPOLLET);
+  if (!monitor_events_register_event(sigchld_listener_callback, sigchld_signal_fd, EPOLLIN | EPOLLET)) {
+    sigchld_listener_stop();
+    rezygiskd_listener_stop();
+    close(monitor_epoll_fd);
+
+    exit(1);
+  }
 
   monitor_events_loop();
 

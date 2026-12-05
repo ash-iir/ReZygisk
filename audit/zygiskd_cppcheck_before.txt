@@ -1,0 +1,260 @@
+zygiskd/src/companion.c:1:0: information: Include file: <stdio.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <stdio.h>
+^
+zygiskd/src/companion.c:2:0: information: Include file: <stdlib.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <stdlib.h>
+^
+zygiskd/src/companion.c:3:0: information: Include file: <string.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <string.h>
+^
+zygiskd/src/companion.c:4:0: information: Include file: <errno.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <errno.h>
+^
+zygiskd/src/companion.c:6:0: information: Include file: <dlfcn.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <dlfcn.h>
+^
+zygiskd/src/companion.c:7:0: information: Include file: <signal.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <signal.h>
+^
+zygiskd/src/companion.c:8:0: information: Include file: <sys/prctl.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <sys/prctl.h>
+^
+zygiskd/src/companion.c:9:0: information: Include file: <sys/stat.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <sys/stat.h>
+^
+zygiskd/src/companion.c:10:0: information: Include file: <sys/types.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <sys/types.h>
+^
+zygiskd/src/companion.c:12:0: information: Include file: <linux/limits.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <linux/limits.h>
+^
+zygiskd/src/companion.c:13:0: information: Include file: <pthread.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <pthread.h>
+^
+zygiskd/src/companion.c:14:0: information: Include file: <unistd.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <unistd.h>
+^
+zygiskd/src/utils.h:4:0: information: Include file: <stdio.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <stdio.h>
+^
+zygiskd/src/utils.h:5:0: information: Include file: <sys/types.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <sys/types.h>
+^
+zygiskd/src/utils.h:7:0: information: Include file: <android/log.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <android/log.h>
+^
+zygiskd/src/constants.h:4:0: information: Include file: <stdbool.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <stdbool.h>
+^
+zygiskd/src/constants.h:5:0: information: Include file: <stdint.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <stdint.h>
+^
+zygiskd/src/root_impl/common.h:4:0: information: Include file: <stdint.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <stdint.h>
+^
+zygiskd/src/root_impl/common.h:6:0: information: Include file: <sys/types.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <sys/types.h>
+^
+zygiskd/src/main.c:1:0: information: Include file: <stdlib.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <stdlib.h>
+^
+zygiskd/src/main.c:2:0: information: Include file: <string.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <string.h>
+^
+zygiskd/src/root_impl/apatch.c:1:0: information: Include file: <stdlib.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <stdlib.h>
+^
+zygiskd/src/root_impl/apatch.c:2:0: information: Include file: <string.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <string.h>
+^
+zygiskd/src/root_impl/apatch.c:3:0: information: Include file: <errno.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <errno.h>
+^
+zygiskd/src/root_impl/apatch.c:5:0: information: Include file: <sys/stat.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <sys/stat.h>
+^
+zygiskd/src/root_impl/apatch.c:6:0: information: Include file: <unistd.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <unistd.h>
+^
+zygiskd/src/root_impl/apatch.c:0:0: information: Limiting analysis of branches. Use --check-level=exhaustive to analyze all branches. [normalCheckLevelMaxBranches]
+
+^
+zygiskd/src/root_impl/common.c:3:0: information: Include file: <string.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <string.h>
+^
+zygiskd/src/root_impl/common.c:4:0: information: Include file: <errno.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <errno.h>
+^
+zygiskd/src/root_impl/common.c:6:0: information: Include file: <sys/stat.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <sys/stat.h>
+^
+zygiskd/src/root_impl/common.c:7:0: information: Include file: <dirent.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <dirent.h>
+^
+zygiskd/src/root_impl/common.c:8:0: information: Include file: <unistd.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <unistd.h>
+^
+zygiskd/src/root_impl/common.c:123:18: style: Variable 'entry' can be declared as pointer to const [constVariablePointer]
+  struct dirent *entry; struct stat st;
+                 ^
+zygiskd/src/root_impl/kernelsu.c:1:0: information: Include file: <string.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <string.h>
+^
+zygiskd/src/root_impl/kernelsu.c:2:0: information: Include file: <errno.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <errno.h>
+^
+zygiskd/src/root_impl/kernelsu.c:4:0: information: Include file: <unistd.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <unistd.h>
+^
+zygiskd/src/root_impl/kernelsu.c:5:0: information: Include file: <sys/ioctl.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <sys/ioctl.h>
+^
+zygiskd/src/root_impl/kernelsu.c:6:0: information: Include file: <sys/prctl.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <sys/prctl.h>
+^
+zygiskd/src/root_impl/kernelsu.c:7:0: information: Include file: <sys/stat.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <sys/stat.h>
+^
+zygiskd/src/root_impl/kernelsu.c:8:0: information: Include file: <sys/syscall.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <sys/syscall.h>
+^
+zygiskd/src/root_impl/kernelsu.c:9:0: information: Include file: <sys/system_properties.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <sys/system_properties.h>
+^
+zygiskd/src/root_impl/magisk.c:1:0: information: Include file: <stdlib.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <stdlib.h>
+^
+zygiskd/src/root_impl/magisk.c:2:0: information: Include file: <string.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <string.h>
+^
+zygiskd/src/root_impl/magisk.c:4:0: information: Include file: <errno.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <errno.h>
+^
+zygiskd/src/root_impl/magisk.c:5:0: information: Include file: <unistd.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <unistd.h>
+^
+zygiskd/src/utils.c:1:0: information: Include file: <stdio.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <stdio.h>
+^
+zygiskd/src/utils.c:2:0: information: Include file: <stdlib.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <stdlib.h>
+^
+zygiskd/src/utils.c:3:0: information: Include file: <string.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <string.h>
+^
+zygiskd/src/utils.c:4:0: information: Include file: <errno.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <errno.h>
+^
+zygiskd/src/utils.c:5:0: information: Include file: <inttypes.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <inttypes.h>
+^
+zygiskd/src/utils.c:7:0: information: Include file: <fcntl.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <fcntl.h>
+^
+zygiskd/src/utils.c:8:0: information: Include file: <poll.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <poll.h>
+^
+zygiskd/src/utils.c:9:0: information: Include file: <sys/mount.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <sys/mount.h>
+^
+zygiskd/src/utils.c:10:0: information: Include file: <sys/socket.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <sys/socket.h>
+^
+zygiskd/src/utils.c:11:0: information: Include file: <sys/sysmacros.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <sys/sysmacros.h>
+^
+zygiskd/src/utils.c:12:0: information: Include file: <sys/types.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <sys/types.h>
+^
+zygiskd/src/utils.c:13:0: information: Include file: <sys/un.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <sys/un.h>
+^
+zygiskd/src/utils.c:14:0: information: Include file: <sys/wait.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <sys/wait.h>
+^
+zygiskd/src/utils.c:15:0: information: Include file: <sys/xattr.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <sys/xattr.h>
+^
+zygiskd/src/utils.c:17:0: information: Include file: <linux/limits.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <linux/limits.h>
+^
+zygiskd/src/utils.c:18:0: information: Include file: <sched.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <sched.h>
+^
+zygiskd/src/utils.c:19:0: information: Include file: <unistd.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <unistd.h>
+^
+zygiskd/src/utils.c:0:0: information: Limiting analysis of branches. Use --check-level=exhaustive to analyze all branches. [normalCheckLevelMaxBranches]
+
+^
+zygiskd/src/utils.c:418:32: style: Clarify calculation precedence for '&' and '?'. [clarifyCalculation]
+  return pfd.revents & ~POLLIN ? false : true;
+                               ^
+zygiskd/src/zygiskd.c:1:0: information: Include file: <stdio.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <stdio.h>
+^
+zygiskd/src/zygiskd.c:2:0: information: Include file: <stdlib.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <stdlib.h>
+^
+zygiskd/src/zygiskd.c:3:0: information: Include file: <string.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <string.h>
+^
+zygiskd/src/zygiskd.c:5:0: information: Include file: <dirent.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <dirent.h>
+^
+zygiskd/src/zygiskd.c:6:0: information: Include file: <errno.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <errno.h>
+^
+zygiskd/src/zygiskd.c:7:0: information: Include file: <fcntl.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <fcntl.h>
+^
+zygiskd/src/zygiskd.c:8:0: information: Include file: <sys/socket.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <sys/socket.h>
+^
+zygiskd/src/zygiskd.c:9:0: information: Include file: <sys/wait.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <sys/wait.h>
+^
+zygiskd/src/zygiskd.c:11:0: information: Include file: <linux/limits.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <linux/limits.h>
+^
+zygiskd/src/zygiskd.c:12:0: information: Include file: <unistd.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <unistd.h>
+^
+zygiskd/src/zygiskd.c:0:0: information: Limiting analysis of branches. Use --check-level=exhaustive to analyze all branches. [normalCheckLevelMaxBranches]
+
+^
+zygiskd/src/zygiskd.c:115:18: style: Variable 'entry' can be declared as pointer to const [constVariablePointer]
+  struct dirent *entry;
+                 ^
+zygiskd/src/zygiskd.c:257:43: style: Parameter 'name' can be declared as pointer to const [constParameterPointer]
+static int spawn_companion(char *restrict name, int lib_fd) {
+                                          ^
+zygiskd/src/companion.c:27:0: style: The function 'load_module' should have static linkage since it is not used outside of its translation unit. [staticFunction]
+zygisk_companion_entry load_module(int fd) {
+^
+zygiskd/src/companion.c:51:0: style: The function 'entry_thread' should have static linkage since it is not used outside of its translation unit. [staticFunction]
+void *entry_thread(void *arg) {
+^
+zygiskd/src/root_impl/apatch.c:68:0: style: The function '_apatch_free_package_config' should have static linkage since it is not used outside of its translation unit. [staticFunction]
+void _apatch_free_package_config(struct packages_config *restrict config) {
+^
+zygiskd/src/root_impl/apatch.c:77:0: style: The function '_apatch_get_package_config' should have static linkage since it is not used outside of its translation unit. [staticFunction]
+bool _apatch_get_package_config(struct packages_config *restrict config) {
+^
+zygiskd/src/utils.c:170:0: style: The function 'chcon' should have static linkage since it is not used outside of its translation unit. [staticFunction]
+int chcon(const char *restrict path, const char *context) {
+^
+zygiskd/src/utils.c:511:0: style: The function 'strndup' should have static linkage since it is not used outside of its translation unit. [staticFunction]
+char *strndup(const char *restrict str, size_t length) {
+^
+zygiskd/src/utils.c:521:0: style: The function 'free_mounts' should have static linkage since it is not used outside of its translation unit. [staticFunction]
+void free_mounts(struct mountinfos *restrict mounts) {
+^
+zygiskd/src/utils.c:534:0: style: The function 'parse_mountinfo' should have static linkage since it is not used outside of its translation unit. [staticFunction]
+bool parse_mountinfo(const char *restrict pid, struct mountinfos *restrict mounts) {
+^
+zygiskd/src/utils.c:672:0: style: The function 'umount_root' should have static linkage since it is not used outside of its translation unit. [staticFunction]
+bool umount_root(struct root_impl impl) {
+^
+nofile:0:0: information: Active checkers: 116/856 (use --checkers-report=<filename> to see details) [checkersReport]
+

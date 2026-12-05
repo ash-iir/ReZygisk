@@ -45,6 +45,13 @@ void apatch_get_existence(struct root_impl_state *state) {
     return;
   }
 
+  /* FIX: short/empty output made this read past the terminator */
+  if (strncmp(apatch_version, "apd ", strlen("apd ")) != 0) {
+    state->state = Abnormal;
+
+    return;
+  }
+
   int version = atoi(apatch_version + strlen("apd "));
 
   if (version == 0) state->state = Abnormal;
@@ -65,7 +72,7 @@ struct packages_config {
   size_t size;
 };
 
-void _apatch_free_package_config(struct packages_config *restrict config) {
+static void _apatch_free_package_config(struct packages_config *restrict config) {
   for (size_t i = 0; i < config->size; i++) {
     free(config->configs[i].process);
   }
@@ -74,7 +81,7 @@ void _apatch_free_package_config(struct packages_config *restrict config) {
 }
 
 /* WARNING: Dynamic memory based */
-bool _apatch_get_package_config(struct packages_config *restrict config) {
+static bool _apatch_get_package_config(struct packages_config *restrict config) {
   config->configs = NULL;
   config->size = 0;
 

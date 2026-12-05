@@ -134,6 +134,11 @@ void ksu_get_existence(struct root_impl_state *state) {
   if (access("/data/adb/ksu/bin/ksud", F_OK) == -1) {
     LOGW("KernelSU (ioctl) detected, but ksud not found.");
 
+    /* FIX: driver fd leaked when KSU is not selected (root_impl_cleanup only
+            closes it for impl == KernelSU) */
+    close(ksu_fd);
+    ksu_fd = -1;
+
     state->state = Inexistent;
 
     return;

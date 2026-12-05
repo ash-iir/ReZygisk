@@ -22,17 +22,22 @@
   #define LOG_TAG "zygiskd" LP_SELECT("32", "64")
 #endif
 
-#define LOGI(...)                                              \
+/* FIX: wrapped in do/while(0). As two bare statements, `if (x) LOGE(...);`
+        ran the printf half unconditionally (-Wmultistatement-macros). */
+#define LOGI(...) do {                                         \
   __android_log_print(ANDROID_LOG_INFO, LOG_TAG, __VA_ARGS__); \
-  printf(__VA_ARGS__)
+  printf(__VA_ARGS__);                                         \
+} while (0)
 
-#define LOGW(...)                                                \
+#define LOGW(...) do {                                           \
   __android_log_print(ANDROID_LOG_WARN, LOG_TAG, __VA_ARGS__);   \
-  printf(__VA_ARGS__)
+  printf(__VA_ARGS__);                                           \
+} while (0)
 
-#define LOGE(...)                                                \
+#define LOGE(...) do {                                           \
   __android_log_print(ANDROID_LOG_ERROR , LOG_TAG, __VA_ARGS__); \
-  printf(__VA_ARGS__)
+  printf(__VA_ARGS__);                                           \
+} while (0)
 
 #define ASSURE_SIZE_WRITE(area_name, subarea_name, sent_size, expected_size, return_type)                        \
   if (sent_size != (ssize_t)(expected_size)) {                                                                   \
@@ -66,8 +71,6 @@ void get_property(const char *name, char *restrict output);
 void set_socket_create_context(const char *restrict context);
 
 void unix_datagram_sendto(const char *restrict path, const void *restrict buf, size_t len);
-
-int chcon(const char *path, const char *restrict context);
 
 int unix_listener_from_path(const char *path);
 

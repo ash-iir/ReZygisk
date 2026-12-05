@@ -1,0 +1,2 @@
+22 28 0:21 / /proc rw,relatime shared:5 - proc proc rw
+this line is not mountinfo at all

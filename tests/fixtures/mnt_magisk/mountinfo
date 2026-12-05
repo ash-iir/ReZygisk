@@ -1,0 +1,6 @@
+22 28 0:21 / /proc rw,nosuid,nodev,noexec,relatime shared:5 - proc proc rw
+100 28 253:6 / /data rw,nosuid,nodev,noatime shared:40 - ext4 /dev/block/dm-6 rw,seclabel
+500 28 0:120 / /system/bin/su ro,relatime - tmpfs magisk rw,seclabel,mode=755
+501 28 0:121 / /debug_ramdisk ro,relatime - tmpfs worker rw,seclabel
+502 28 253:6 /adb/magisk /sbin ro,relatime - ext4 /dev/block/dm-6 rw,seclabel
+503 28 0:22 / /vendor/etc ro,relatime propagate_from:7 - tmpfs tmpfs rw
