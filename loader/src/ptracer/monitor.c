@@ -49,6 +49,7 @@ static void zygote_poll_timer_callback(void);
 static void soft_reboot_nudge_callback(void);
 static bool ensure_daemon_created(bool is_64bit);
 static void reload_daemons(void);
+static bool prepare_environment(void);
 
 const char *monitor_stop_reason = NULL;
 static bool zygote_next_cleaned = false;
@@ -628,6 +629,10 @@ bool rezygiskd_listener_init() {
 
   size_t sun_path_len = format_monitor_socket_path(addr.sun_path, sizeof(addr.sun_path));
 
+  /* INFO: A previous monitor may have been killed without unlinking its socket,
+           which would make bind fail with EADDRINUSE and block hot reload. */
+  if (sun_path_len > 0) unlink(addr.sun_path);
+
   socklen_t socklen = sizeof(sa_family_t) + sun_path_len;
   if (bind(monitor_sock_fd, (struct sockaddr *)&addr, socklen) == -1) {
     PLOGE("bind socket");
@@ -996,6 +1001,11 @@ static void reload_daemons(void) {
     const char *daemon_name = i == 0 ? "./bin/zygiskd64" : "./bin/zygiskd32";
     if (access(daemon_name, X_OK) == 0) ensure_daemon_created(i == 0);
   }
+
+  /* INFO: Reload module.prop so the status written below (and on later
+           updates) uses the freshly installed version instead of the
+           content cached when this monitor started. */
+  prepare_environment();
 
   update_status(NULL);
 }
@@ -1564,6 +1574,9 @@ static bool update_status(const char *message) {
 }
 
 static bool prepare_environment() {
+  pre_section[0] = '\0';
+  post_section[0] = '\0';
+
   FILE *orig_prop = fopen("/data/adb/modules/rezygisk/module.prop", "r");
   if (orig_prop == NULL) {
     PLOGE("failed to open orig prop");

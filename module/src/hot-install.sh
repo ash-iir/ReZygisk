@@ -1,9 +1,8 @@
 #!/system/bin/sh
 
 # INFO: Executed by KernelSU after a hot install swapped the module directory.
-#         Restarts the Zygisk daemon stack from the new binaries so an update
-#         takes effect without a reboot. Existing Zygote processes keep their
-#         duplicated companion fds, so Zygote itself is not restarted.
+#         Restarts the Zygisk monitor/daemon from the new binaries so an update
+#         takes effect without a reboot. Zygote itself is not restarted.
 
 set -e
 
@@ -44,9 +43,9 @@ start_monitor() {
   fi
 
   if command -v setsid >/dev/null 2>&1; then
-    setsid "$bin" monitor >/dev/null 2>&1 &
+    setsid "$bin" monitor >>"$LOG_FILE" 2>&1 </dev/null &
   else
-    "$bin" monitor >/dev/null 2>&1 &
+    "$bin" monitor >>"$LOG_FILE" 2>&1 </dev/null &
   fi
 }
 
@@ -103,42 +102,44 @@ if [ -f "$MODDIR/rezygisk.sh" ]; then
 fi
 
 MONITORS="$(monitor_pids)"
-if [ -z "$MONITORS" ]; then
-  log_msg "No monitor running, starting the new one"
-  start_monitor || true
+DAEMONS="$(daemon_pids)"
+log_msg "Before restart: monitors ${MONITORS:-none}; daemons ${DAEMONS:-none}"
 
-  exit 0
+# INFO: Always restart the monitor. A daemon-only reload would keep the old
+#         monitor binary and its cached module.prop header, so the new version
+#         would not be reflected in the module list until the next boot.
+if [ -n "$MONITORS" ]; then
+  if [ -x "$MODDIR/bin/zygisk-ptrace64" ]; then
+    "$MODDIR/bin/zygisk-ptrace64" ctl exit >/dev/null 2>&1 || true
+  elif [ -x "$MODDIR/bin/zygisk-ptrace32" ]; then
+    "$MODDIR/bin/zygisk-ptrace32" ctl exit >/dev/null 2>&1 || true
+  fi
+
+  sleep 1
+
+  for pid in $MONITORS; do
+    kill -9 "$pid" >/dev/null 2>&1 || true
+  done
 fi
 
-BEFORE="$(daemon_pids)"
-log_msg "Daemons before reload: ${BEFORE:-none}"
-
-try_reload || true
-if wait_for_daemons "$BEFORE"; then
-  exit 0
-fi
-
-# INFO: An older monitor ignores the unknown RELOAD command. Restart it (and its
-#         daemons) from the freshly installed module directory instead.
-log_msg "Monitor did not reload, restarting the Zygisk stack"
-
-if [ -x "$MODDIR/bin/zygisk-ptrace64" ]; then
-  "$MODDIR/bin/zygisk-ptrace64" ctl exit >/dev/null 2>&1 || true
-elif [ -x "$MODDIR/bin/zygisk-ptrace32" ]; then
-  "$MODDIR/bin/zygisk-ptrace32" ctl exit >/dev/null 2>&1 || true
-fi
-
-sleep 1
-
-for pid in $MONITORS $(daemon_pids); do
+for pid in $DAEMONS $(daemon_pids); do
   kill -9 "$pid" >/dev/null 2>&1 || true
 done
+
+# INFO: The old monitor rewrites module.prop with its cached header while
+#         shutting down. Restore the clean file from the freshly installed
+#         module before the new monitor reads it.
+if [ -f "$MODDIR/module.prop.bak" ]; then
+  cp -f "$MODDIR/module.prop.bak" "$MODDIR/module.prop"
+fi
 
 start_monitor || true
 sleep 1
 try_reload || true
 
 if wait_for_daemons ""; then
+  log_msg "Hot install complete"
+
   exit 0
 fi
 
