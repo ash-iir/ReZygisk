@@ -11,6 +11,8 @@ enum kernelsu_variants {
 
 void ksu_get_existence(struct root_impl_state *state);
 
+void ksu_set_kernel_umount(bool enabled);
+
 bool ksu_uid_granted_root(uid_t uid);
 
 bool ksu_uid_should_umount(uid_t uid);

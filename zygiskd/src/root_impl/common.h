@@ -29,6 +29,8 @@ struct root_impl {
 
 void root_impls_setup(void);
 
+void root_impls_daemon_start(void);
+
 void get_impl(struct root_impl *uimpl);
 
 bool uid_granted_root(uid_t uid);

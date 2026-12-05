@@ -376,6 +376,11 @@ void zygiskd_start(char *restrict argv[]) {
 
   struct root_impl impl;
   get_impl(&impl);
+
+  /* INFO: Only the daemon disables KernelSU's in-kernel umount; the one-shot
+            "root" query must leave it untouched. */
+  root_impls_daemon_start();
+
   if (impl.impl == None || impl.impl == Multiple) {
     const char *msg = NULL;
     if (impl.impl == None) msg = "Unsupported environment: Unknown root implementation";

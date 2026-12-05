@@ -541,6 +541,33 @@ static void free_mounts(struct mountinfos *restrict mounts) {
   free(mounts->mounts);
 }
 
+/* mountinfo escapes spaces, tabs, newlines and backslashes in path fields as
+   \040, \011, \012 and \134. Without decoding them, prefix comparisons fail and
+   umount2() is handed a path that does not exist, so those mounts leaked. */
+static char *unescape_mountinfo_field(const char *restrict s, size_t len) {
+  char *out = malloc(len + 1);
+  if (out == NULL) return NULL;
+
+  size_t o = 0;
+  for (size_t i = 0; i < len; i++) {
+    if (s[i] == '\\' && i + 3 < len &&
+        s[i + 1] >= '0' && s[i + 1] <= '7' &&
+        s[i + 2] >= '0' && s[i + 2] <= '7' &&
+        s[i + 3] >= '0' && s[i + 3] <= '7') {
+      out[o++] = (char)(((s[i + 1] - '0') << 6) |
+                        ((s[i + 2] - '0') << 3) |
+                        (s[i + 3] - '0'));
+      i += 3;
+    } else {
+      out[o++] = s[i];
+    }
+  }
+
+  out[o] = '\0';
+
+  return out;
+}
+
 static bool parse_mountinfo(const char *restrict pid, struct mountinfos *restrict mounts) {
   char path[PATH_MAX];
   snprintf(path, PATH_MAX, "/proc/%s/mountinfo", pid);
@@ -626,13 +653,13 @@ static bool parse_mountinfo(const char *restrict pid, struct mountinfos *restric
     mounts->mounts[i].id = id;
     mounts->mounts[i].parent = parent;
     mounts->mounts[i].device = (dev_t)(makedev(maj, min));
-    mounts->mounts[i].root = zd_strndup(line + root_start, (size_t)(root_end - root_start));
+    mounts->mounts[i].root = unescape_mountinfo_field(line + root_start, (size_t)(root_end - root_start));
     if (mounts->mounts[i].root == NULL) {
       LOGE("Failed to allocate memory for root");
 
       goto cleanup_mount_allocs;
     }
-    mounts->mounts[i].target = zd_strndup(line + target_start, (size_t)(target_end - target_start));
+    mounts->mounts[i].target = unescape_mountinfo_field(line + target_start, (size_t)(target_end - target_start));
     if (mounts->mounts[i].target == NULL) {
       LOGE("Failed to allocate memory for target");
 
@@ -653,13 +680,13 @@ static bool parse_mountinfo(const char *restrict pid, struct mountinfos *restric
 
       goto cleanup_vfs_option;
     }
-    mounts->mounts[i].source = zd_strndup(line + source_start, (size_t)(source_end - source_start));
+    mounts->mounts[i].source = unescape_mountinfo_field(line + source_start, (size_t)(source_end - source_start));
     if (mounts->mounts[i].source == NULL) {
       LOGE("Failed to allocate memory for source");
 
       goto cleanup_type;
     }
-    mounts->mounts[i].fs_option = zd_strndup(line + fs_option_start, (size_t)(fs_option_end - fs_option_start));
+    mounts->mounts[i].fs_option = unescape_mountinfo_field(line + fs_option_start, (size_t)(fs_option_end - fs_option_start));
     if (mounts->mounts[i].fs_option == NULL) {
       LOGE("Failed to allocate memory for fs_option");
 
@@ -747,10 +774,13 @@ static bool umount_root(struct root_impl impl) {
     targets_to_unmount[num_targets - 1] = mount.target;
   }
 
+  bool all_unmounted = true;
   for (size_t i = num_targets; i > 0; i--) {
     const char *target = targets_to_unmount[i - 1];
     if (umount2(target, MNT_DETACH) == -1) {
       LOGE("[%s] Failed to unmount %s: %s", source_name, target, strerror(errno));
+
+      all_unmounted = false;
 
       continue;
     }
@@ -762,7 +792,7 @@ static bool umount_root(struct root_impl impl) {
 
   free_mounts(&mounts);
 
-  return true;
+  return all_unmounted;
 }
 
 static void lock_clean_mns_propagation(void) {

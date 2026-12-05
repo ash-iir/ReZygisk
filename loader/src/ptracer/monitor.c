@@ -47,6 +47,7 @@ static void zygote64_exit_callback(void);
 static void zygote32_exit_callback(void);
 static void zygote_poll_timer_callback(void);
 static void soft_reboot_nudge_callback(void);
+static void auto_detach_timer_callback(void);
 static bool ensure_daemon_created(bool is_64bit);
 static void reload_daemons(void);
 static bool prepare_environment(void);
@@ -56,6 +57,9 @@ static bool zygote_next_cleaned = false;
 static pid_t zygote_next_pid = -1;
 static int zygote_poll_timer_fd = -1;
 static int soft_reboot_nudge_fd = -1;
+static int auto_detach_timer_fd = -1;
+static time_t zygote_next_defer_since = 0;
+static bool zygote_next_defer_logged = false;
 
 struct environment_information {
   char *root_impl;
@@ -375,6 +379,38 @@ static void ensure_zygote_poll_timer(void) {
   LOGI("Registered 1s timerfd fallback for Zygote exit monitoring");
 }
 
+/* The auto-detach toggle can be created at any time (e.g. by the WebUI), long
+   after the zygotes were injected. Without a periodic re-check it would only be
+   honoured on the next Zygote restart, which may never happen on a device that
+   stays up. Poll the toggle once per second instead. */
+static void ensure_auto_detach_timer(void) {
+  if (auto_detach_timer_fd >= 0) return;
+
+  int tfd = timerfd_create(CLOCK_MONOTONIC, TFD_NONBLOCK | TFD_CLOEXEC);
+  if (tfd == -1) {
+    PLOGE("timerfd_create for init auto-detach toggle");
+    return;
+  }
+
+  struct itimerspec its = {
+    .it_interval = { .tv_sec = 1, .tv_nsec = 0 },
+    .it_value = { .tv_sec = 1, .tv_nsec = 0 }
+  };
+  if (timerfd_settime(tfd, 0, &its, NULL) == -1) {
+    PLOGE("timerfd_settime for init auto-detach toggle");
+    close(tfd);
+    return;
+  }
+
+  if (!monitor_events_register_event(auto_detach_timer_callback, tfd, EPOLLIN)) {
+    close(tfd);
+    return;
+  }
+
+  auto_detach_timer_fd = tfd;
+  LOGI("Registered 1s timerfd for init auto-detach toggle");
+}
+
 static void unwatch_zygote_pid(struct rezygiskd_status *status) {
   if (status->zygote_pidfd >= 0) {
     if (monitor_epoll_fd >= 0) {
@@ -581,6 +617,17 @@ static void zygote_poll_timer_callback(void) {
     if (kill(status32.zygote_pid, 0) == -1 && errno == ESRCH) {
       handle_zygote_exit(&status32, "32");
     }
+  }
+}
+
+static void auto_detach_timer_callback(void) {
+  uint64_t expirations = 0;
+  if (auto_detach_timer_fd >= 0) {
+    while (read(auto_detach_timer_fd, &expirations, sizeof(expirations)) == (ssize_t)sizeof(expirations)) {}
+  }
+
+  if (tracing_state == TRACING && access(AUTO_DETACH_INIT_TOGGLE, F_OK) == 0) {
+    maybe_auto_detach_init();
   }
 }
 
@@ -1442,13 +1489,36 @@ static void maybe_auto_detach_init(void) {
                       (status64.zygote_injected || status32.zygote_injected);
   if (!all_injected) return;
 
+  /* Only defer while a zygote_next process is actually alive and its mount
+     cleanup is still pending. Merely having /system/bin/zygote_next on disk
+     (and the clean toggle set) used to block auto-detach forever, because
+     zygote_next is typically not running until the next soft reboot. */
   bool wait_zygote_next = (access(CLEAN_ZYGOTE_NEXT_TOGGLE, F_OK) == 0 &&
                            access(ZYGOTE_NEXT_PATH, F_OK) == 0 &&
+                           zygote_next_pid > 0 &&
                            !zygote_next_cleaned);
   if (wait_zygote_next) {
-    LOGI("Deferring init auto-detach until zygote_next mount cleanup completes");
-    return;
+    time_t now = time(NULL);
+    if (zygote_next_defer_since == 0) zygote_next_defer_since = now;
+
+    /* Belt and braces: if cleanup never reports back (e.g. the process was
+       killed between fork and exec), do not keep init traced indefinitely.
+       Detaching init does not detach already-traced children, so the pending
+       zygote_next cleanup still completes afterwards. */
+    if (now - zygote_next_defer_since < 10) {
+      if (!zygote_next_defer_logged) {
+        LOGI("Deferring init auto-detach until zygote_next mount cleanup completes");
+        zygote_next_defer_logged = true;
+      }
+
+      return;
+    }
+
+    LOGW("zygote_next mount cleanup still pending after 10s, detaching init anyway");
   }
+
+  zygote_next_defer_since = 0;
+  zygote_next_defer_logged = false;
 
   if (ptrace(PTRACE_INTERRUPT, 1, 0, 0) == -1) {
     PLOGE("failed to interrupt init for auto-detach");
@@ -1748,6 +1818,8 @@ void init_monitor() {
     exit(1);
   }
 
+  ensure_auto_detach_timer();
+
   monitor_events_loop();
 
   /* INFO: Once it stops the loop, we cannot access the epool data, so we
@@ -1760,6 +1832,10 @@ void init_monitor() {
   if (zygote_poll_timer_fd >= 0) {
     close(zygote_poll_timer_fd);
     zygote_poll_timer_fd = -1;
+  }
+  if (auto_detach_timer_fd >= 0) {
+    close(auto_detach_timer_fd);
+    auto_detach_timer_fd = -1;
   }
 
   if (status64.daemon_info) free(status64.daemon_info);

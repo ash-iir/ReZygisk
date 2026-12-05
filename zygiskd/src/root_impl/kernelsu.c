@@ -146,18 +146,6 @@ void ksu_get_existence(struct root_impl_state *state) {
 
   ksu_uses_new_ksuctl = true;
 
-  struct ksu_set_feature_cmd cmd = {
-    .feature_id = 1, /* INFO: kernel_umount */
-    .value = 0
-  };
-
-  /* INFO: Tell KernelSU to not umount, and let us handle it */
-  if (ioctl(ksu_fd, KSU_IOCTL_SET_FEATURE, &cmd) == -1) {
-    LOGW("Failed to ioctl KSU_IOCTL_SET_FEATURE: %s\n", strerror(errno));
-
-    /* INFO: Not a fatal error, just log and continue */
-  }
-
   struct ksu_get_hook_mode_cmd hook_mode_cmd = { 0 };
   ioctl(ksu_fd, KSU_IOCTL_GET_HOOK_MODE, &hook_mode_cmd);
 
@@ -165,6 +153,21 @@ void ksu_get_existence(struct root_impl_state *state) {
   else state->variant = KOfficial;
 
   state->state = Supported;
+}
+
+void ksu_set_kernel_umount(bool enabled) {
+  if (!ksu_uses_new_ksuctl || ksu_fd == -1) return;
+
+  struct ksu_set_feature_cmd cmd = {
+    .feature_id = 1, /* INFO: kernel_umount */
+    .value = enabled ? 1 : 0
+  };
+
+  /* INFO: Tell KernelSU to not umount while ReZygiskd is alive, and restore its
+            default behaviour when the daemon goes away. */
+  if (ioctl(ksu_fd, KSU_IOCTL_SET_FEATURE, &cmd) == -1) {
+    LOGW("Failed to ioctl KSU_IOCTL_SET_FEATURE (%s): %s\n", enabled ? "enable" : "disable", strerror(errno));
+  }
 }
 
 bool ksu_uid_granted_root(uid_t uid) {
@@ -257,6 +260,8 @@ bool ksu_uid_is_manager(uid_t uid) {
 
 void ksu_cleanup(void) {
   if (ksu_fd != -1) {
+    ksu_set_kernel_umount(true);
+
     close(ksu_fd);
     ksu_fd = -1;
   }

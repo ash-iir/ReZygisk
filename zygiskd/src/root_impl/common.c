@@ -73,6 +73,13 @@ void get_impl(struct root_impl *uimpl) {
   *uimpl = impl;
 }
 
+/* Called only by the long-running daemon, never by the one-shot "root" query.
+   Disabling KernelSU's in-kernel umount for a short-lived probe used to leave
+   it disabled after the process exited. */
+void root_impls_daemon_start(void) {
+  if (impl.impl == KernelSU) ksu_set_kernel_umount(false);
+}
+
 bool uid_granted_root(uid_t uid) {
   switch (impl.impl) {
     case KernelSU: {
@@ -170,5 +177,7 @@ bool uid_is_manager(uid_t uid) {
 }
 
 void root_impl_cleanup(void) {
-  if (impl.impl == KernelSU) ksu_cleanup();
+  /* FIX: close the KernelSU fd for every outcome (e.g. Multiple), not only when
+          KernelSU was selected. ksu_cleanup() also restores kernel_umount. */
+  ksu_cleanup();
 }
