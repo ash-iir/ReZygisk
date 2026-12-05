@@ -795,6 +795,104 @@ static bool umount_root(struct root_impl impl) {
   return all_unmounted;
 }
 
+/* Some detectors estimate the number of peer groups as `max_id - count`.
+   A peer-group ID that was allocated and released during boot leaves a gap at
+   the top of the range, which those detectors report as "missing master IDs"
+   even though every remaining mount is accounted for.
+
+   Making the tail mounts private removes their shared:/master: tag without
+   unmounting anything, so the mount itself (and its contents) stays intact.
+   Only IDs above the highest contiguous prefix are touched; lower IDs are
+   preserved because detectors compare them against the init namespace. */
+static void privatize_peer_group_tail(void) {
+  struct mountinfos mounts;
+  if (!parse_mountinfo("self", &mounts)) {
+    LOGW("Failed to parse mountinfo for peer group tail");
+
+    return;
+  }
+
+  unsigned int max_id = 0;
+  for (size_t i = 0; i < mounts.length; i++) {
+    if (mounts.mounts[i].optional.shared > max_id)
+      max_id = mounts.mounts[i].optional.shared;
+
+    if (mounts.mounts[i].optional.master > max_id)
+      max_id = mounts.mounts[i].optional.master;
+  }
+
+  if (max_id == 0) {
+    free_mounts(&mounts);
+
+    return;
+  }
+
+  bool *present = calloc((size_t)max_id + 1, sizeof(bool));
+  if (present == NULL) {
+    LOGE("Failed to allocate peer group set");
+
+    free_mounts(&mounts);
+
+    return;
+  }
+
+  for (size_t i = 0; i < mounts.length; i++) {
+    unsigned int shared = mounts.mounts[i].optional.shared;
+    unsigned int master = mounts.mounts[i].optional.master;
+    if (shared <= max_id) present[shared] = true;
+    if (master <= max_id) present[master] = true;
+  }
+
+  unsigned int prefix = 0;
+  while (prefix < max_id && present[prefix + 1]) prefix++;
+
+  free(present);
+
+  if (prefix == 0 || prefix == max_id) {
+    /* Nothing contiguous to anchor on, or no gap at the top. */
+    free_mounts(&mounts);
+
+    return;
+  }
+
+  LOGI("Privatizing peer group tail above %u (max %u)", prefix, max_id);
+
+  for (size_t i = mounts.length; i > 0; i--) {
+    struct mountinfo *entry = &mounts.mounts[i - 1];
+    unsigned int shared = entry->optional.shared;
+    unsigned int master = entry->optional.master;
+
+    if (shared <= prefix && master <= prefix) continue;
+
+    /* mount(2) only addresses the topmost mount at a path. Skip duplicate
+       targets instead of accidentally privatizing the wrong mount. */
+    bool duplicate_target = false;
+    for (size_t j = 0; j < mounts.length; j++) {
+      if (j != i - 1 && strcmp(mounts.mounts[j].target, entry->target) == 0) {
+        duplicate_target = true;
+
+        break;
+      }
+    }
+
+    if (duplicate_target || strcmp(entry->target, "/") == 0) {
+      LOGW("Not privatizing peer group %u/%u at %s (ambiguous target)", shared, master, entry->target);
+
+      continue;
+    }
+
+    if (mount(NULL, entry->target, NULL, MS_PRIVATE, NULL) == -1) {
+      LOGW("Failed to privatize peer group %u/%u at %s: %s", shared, master, entry->target, strerror(errno));
+
+      continue;
+    }
+
+    LOGI("Privatized peer group %u/%u at %s", shared, master, entry->target);
+  }
+
+  free_mounts(&mounts);
+}
+
 static uint64_t hash_root_mounts(int mountinfo_fd) {
   FILE *fp = NULL;
   if (mountinfo_fd >= 0) {
@@ -933,6 +1031,8 @@ int save_mns_fd(int pid, enum MountNamespaceState mns_state, struct root_impl im
 
         goto finalize_mns_fork;
       }
+
+      privatize_peer_group_tail();
     }
 
     if (write_uint8_t(socket_child, 1) == -1) {
