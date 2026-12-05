@@ -753,14 +753,27 @@ void zygiskd_start(char *restrict argv[]) {
           break;
         }
 
+        /* INFO: The loader passes a namespace fd opened by a short-lived child
+                   instead of letting us look up /proc/<pid>/ns/mnt. That lookup
+                   would instantiate the app's ns/mnt symlink early and produce a
+                   detectable negative ctime delta. */
+        int app_ns_fd = read_fd(client_fd);
+        if (app_ns_fd == -1) {
+          LOGE("Failed to receive app mount namespace fd");
+
+          break;
+        }
+
         uint32_t our_pid = (uint32_t)getpid();
         ret = write_uint32_t(client_fd, our_pid);
-        ASSURE_SIZE_WRITE("UpdateMountNamespace", "our_pid", ret, sizeof(our_pid), break);
+        ASSURE_SIZE_WRITE("UpdateMountNamespace", "our_pid", ret, sizeof(our_pid), close(app_ns_fd); break);
 
         if ((enum MountNamespaceState)mns_state == Clean)
-          save_mns_fd(pid, Mounted, impl);
+          save_mns_fd(pid, Mounted, impl, app_ns_fd);
 
-        int ns_fd = save_mns_fd(pid, (enum MountNamespaceState)mns_state, impl);
+        int ns_fd = save_mns_fd(pid, (enum MountNamespaceState)mns_state, impl, app_ns_fd);
+        close(app_ns_fd);
+
         if (ns_fd == -1) {
           LOGE("Failed to save mount namespace fd for pid %d: %s", pid, strerror(errno));
 

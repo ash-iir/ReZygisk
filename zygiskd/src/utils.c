@@ -933,7 +933,7 @@ static uint64_t hash_root_mounts(int mountinfo_fd) {
   return hash;
 }
 
-int save_mns_fd(int pid, enum MountNamespaceState mns_state, struct root_impl impl) {
+int save_mns_fd(int pid, enum MountNamespaceState mns_state, struct root_impl impl, int app_ns_fd) {
   static int clean_namespace_fd = -1;
   static int mounted_namespace_fd = -1;
   static int mountinfo_fd = -1;
@@ -1000,7 +1000,16 @@ int save_mns_fd(int pid, enum MountNamespaceState mns_state, struct root_impl im
   if (fork_pid == 0) {
     close(socket_parent);
 
-    if (switch_mount_namespace(pid) == false) {
+    if (app_ns_fd >= 0) {
+      if (setns(app_ns_fd, CLONE_NEWNS) == -1) {
+        LOGE("Failed to setns to app mount namespace: %s", strerror(errno));
+
+        if (write_uint8_t(socket_child, 0) == -1)
+          LOGE("Failed to write to socket_child: %s", strerror(errno));
+
+        goto finalize_mns_fork;
+      }
+    } else if (switch_mount_namespace(pid) == false) {
       LOGE("Failed to switch mount namespace");
 
       if (write_uint8_t(socket_child, 0) == -1)

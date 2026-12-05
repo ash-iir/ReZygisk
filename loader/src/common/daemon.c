@@ -3,8 +3,11 @@
 #include <stdbool.h>
 #include <string.h>
 
+#include <fcntl.h>
 #include <linux/un.h>
 #include <sys/socket.h>
+#include <sys/wait.h>
+#include <unistd.h>
 
 #include "logging.h"
 #include "misc.h"
@@ -386,13 +389,83 @@ void rezygiskd_zygote_restart() {
   close(fd);
 }
 
+/* INFO: Open our own mount namespace from a short-lived child so that the daemon
+           never has to look up /proc/<our-pid>/ns/mnt. A procfs lookup by another
+           process instantiates that magic symlink early, and detectors can notice
+           the resulting negative ctime delta on /proc/self/ns/mnt. */
+static int get_self_mnt_ns_fd(void) {
+  int sockets[2];
+  if (socketpair(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0, sockets) == -1) {
+    PLOGE("socketpair");
+
+    return -1;
+  }
+
+  pid_t pid = fork();
+  if (pid == -1) {
+    PLOGE("fork");
+
+    close(sockets[0]);
+    close(sockets[1]);
+
+    return -1;
+  }
+
+  if (pid == 0) {
+    close(sockets[0]);
+
+    int nsfd = open("/proc/self/ns/mnt", O_RDONLY | O_CLOEXEC);
+    if (nsfd == -1) {
+      PLOGE("open /proc/self/ns/mnt");
+
+      _exit(1);
+    }
+
+    if (write_fd(sockets[1], nsfd) == -1) {
+      close(nsfd);
+
+      _exit(1);
+    }
+
+    close(nsfd);
+
+    _exit(0);
+  }
+
+  close(sockets[1]);
+
+  int nsfd = read_fd(sockets[0]);
+  close(sockets[0]);
+
+  waitpid(pid, NULL, 0);
+
+  return nsfd;
+}
+
 bool rezygiskd_update_mns(enum mount_namespace_state nms_state, char *buf, size_t buf_size) {
   int fd = rezygiskd_connect(1);
   if (fd == -1) return false;
 
-  safe_write(write_uint8_t(fd, (uint8_t)UpdateMountNamespace), "UpdateMountNamespace action", return false);
-  safe_write(write_uint32_t(fd, (uint32_t)getpid()), "pid", return false);
-  safe_write(write_uint8_t(fd, (uint8_t)nms_state), "mount namespace state", return false);
+  int app_ns_fd = get_self_mnt_ns_fd();
+  if (app_ns_fd == -1) {
+    close(fd);
+
+    return false;
+  }
+
+  if (write_uint8_t(fd, (uint8_t)UpdateMountNamespace) == -1 ||
+      write_uint32_t(fd, (uint32_t)getpid()) == -1 ||
+      write_uint8_t(fd, (uint8_t)nms_state) == -1 ||
+      write_fd(fd, app_ns_fd) == -1) {
+    LOGE("Failed to write UpdateMountNamespace request to ReZygiskd");
+
+    close(app_ns_fd);
+    close(fd);
+
+    return false;
+  }
+
+  close(app_ns_fd);
 
   uint32_t target_pid = 0;
   safe_read(read_uint32_t(fd, &target_pid), "target pid", return false);
