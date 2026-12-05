@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdbool.h>
+#include <stdarg.h>
 #include <string.h>
 
 #include <fcntl.h>
@@ -389,6 +390,27 @@ void rezygiskd_zygote_restart() {
   close(fd);
 }
 
+/* INFO: Temporary diagnostic logging for the mount-namespace fd path. */
+static void loader_debug(const char *fmt, ...) {
+  int fd = open("/data/adb/rezygisk/loader-debug.log", O_WRONLY | O_CREAT | O_APPEND | O_CLOEXEC, 0644);
+  if (fd == -1)
+    fd = open("/data/local/tmp/loader-debug.log", O_WRONLY | O_CREAT | O_APPEND | O_CLOEXEC, 0644);
+  if (fd == -1) return;
+
+  char buf[512];
+  va_list ap;
+  va_start(ap, fmt);
+  int len = vsnprintf(buf, sizeof(buf), fmt, ap);
+  va_end(ap);
+
+  if (len > 0) {
+    if (len > (int)sizeof(buf) - 1) len = (int)sizeof(buf) - 1;
+    write(fd, buf, (size_t)len);
+  }
+
+  close(fd);
+}
+
 /* INFO: Open our own mount namespace from a short-lived child so that the daemon
            never has to look up /proc/<our-pid>/ns/mnt. A procfs lookup by another
            process instantiates that magic symlink early, and detectors can notice
@@ -396,6 +418,8 @@ void rezygiskd_zygote_restart() {
 static int get_self_mnt_ns_fd(void) {
   int sockets[2];
   if (socketpair(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0, sockets) == -1) {
+    loader_debug("get_self_mnt_ns_fd: socketpair failed: %s\n", strerror(errno));
+
     PLOGE("socketpair");
 
     return -1;
@@ -403,6 +427,8 @@ static int get_self_mnt_ns_fd(void) {
 
   pid_t pid = fork();
   if (pid == -1) {
+    loader_debug("get_self_mnt_ns_fd: fork failed: %s\n", strerror(errno));
+
     PLOGE("fork");
 
     close(sockets[0]);
@@ -416,12 +442,18 @@ static int get_self_mnt_ns_fd(void) {
 
     int nsfd = open("/proc/self/ns/mnt", O_RDONLY | O_CLOEXEC);
     if (nsfd == -1) {
+      loader_debug("get_self_mnt_ns_fd child: open failed: %s\n", strerror(errno));
+
       PLOGE("open /proc/self/ns/mnt");
 
       _exit(1);
     }
 
-    if (write_fd(sockets[1], nsfd) == -1) {
+    ssize_t wret = write_fd(sockets[1], nsfd);
+    loader_debug("get_self_mnt_ns_fd child: nsfd=%d write_fd=%zd errno=%s\n",
+                 nsfd, wret, wret == -1 ? strerror(errno) : "none");
+
+    if (wret == -1) {
       close(nsfd);
 
       _exit(1);
@@ -435,6 +467,8 @@ static int get_self_mnt_ns_fd(void) {
   close(sockets[1]);
 
   int nsfd = read_fd(sockets[0]);
+  loader_debug("get_self_mnt_ns_fd parent: pid=%d nsfd=%d errno=%s\n",
+               (int)pid, nsfd, nsfd == -1 ? strerror(errno) : "none");
   close(sockets[0]);
 
   waitpid(pid, NULL, 0);
@@ -443,10 +477,17 @@ static int get_self_mnt_ns_fd(void) {
 }
 
 bool rezygiskd_update_mns(enum mount_namespace_state nms_state, char *buf, size_t buf_size) {
+  loader_debug("update_mns: start state=%d\n", (int)nms_state);
+
   int fd = rezygiskd_connect(1);
-  if (fd == -1) return false;
+  if (fd == -1) {
+    loader_debug("update_mns: connect failed\n");
+
+    return false;
+  }
 
   int app_ns_fd = get_self_mnt_ns_fd();
+  loader_debug("update_mns: app_ns_fd=%d\n", app_ns_fd);
   if (app_ns_fd == -1) {
     close(fd);
 
@@ -457,6 +498,8 @@ bool rezygiskd_update_mns(enum mount_namespace_state nms_state, char *buf, size_
       write_uint32_t(fd, (uint32_t)getpid()) == -1 ||
       write_uint8_t(fd, (uint8_t)nms_state) == -1 ||
       write_fd(fd, app_ns_fd) == -1) {
+    loader_debug("update_mns: write request failed: %s\n", strerror(errno));
+
     LOGE("Failed to write UpdateMountNamespace request to ReZygiskd");
 
     close(app_ns_fd);
@@ -465,6 +508,8 @@ bool rezygiskd_update_mns(enum mount_namespace_state nms_state, char *buf, size_
     return false;
   }
 
+  loader_debug("update_mns: request sent\n");
+
   close(app_ns_fd);
 
   uint32_t target_pid = 0;
@@ -472,6 +517,8 @@ bool rezygiskd_update_mns(enum mount_namespace_state nms_state, char *buf, size_
 
   uint32_t target_fd = 0;
   safe_read(read_uint32_t(fd, &target_fd), "target fd", return false);
+
+  loader_debug("update_mns: target pid=%u fd=%u\n", target_pid, target_fd);
 
   if (target_fd == 0) {
     LOGE("Failed to get target fd");
