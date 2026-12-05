@@ -5,6 +5,7 @@
 #include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <poll.h>
 #include <signal.h>
 #include <sys/socket.h>
 #include <sys/wait.h>
@@ -756,12 +757,24 @@ void zygiskd_start(char *restrict argv[]) {
         /* INFO: The loader passes a namespace fd opened by a short-lived child
                    instead of letting us look up /proc/<pid>/ns/mnt. That lookup
                    would instantiate the app's ns/mnt symlink early and produce a
-                   detectable negative ctime delta. */
-        int app_ns_fd = read_fd(client_fd);
-        if (app_ns_fd == -1) {
-          LOGE("Failed to receive app mount namespace fd");
+                   detectable negative ctime delta.
 
-          break;
+                 Older loaders (still resident in a zygote that predates a hot
+                   install) send no fd. Wait briefly for one, then fall back to
+                   the old /proc lookup so the protocol stays compatible. */
+        int app_ns_fd = -1;
+        struct pollfd ns_pfd = {
+          .fd = client_fd,
+          .events = POLLIN,
+          .revents = 0
+        };
+        int poll_ret = poll(&ns_pfd, 1, 50);
+        if (poll_ret > 0 && (ns_pfd.revents & POLLIN)) {
+          app_ns_fd = read_fd(client_fd);
+          if (app_ns_fd == -1)
+            LOGW("Failed to receive app mount namespace fd; falling back to /proc lookup");
+        } else {
+          LOGW("No app mount namespace fd from loader; falling back to /proc lookup");
         }
 
         uint32_t our_pid = (uint32_t)getpid();
