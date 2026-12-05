@@ -720,6 +720,7 @@ void rezygiskd_listener_callback() {
         if (tracing_state == STOPPING) {
           LOGI("Continue tracing init");
 
+          monitor_stop_reason = NULL;
           tracing_state = TRACING;
           monitor_stop_reason = NULL;
         } else if (tracing_state == STOPPED) {
