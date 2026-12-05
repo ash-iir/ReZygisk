@@ -97,11 +97,14 @@ extract "$ZIPFILE" 'module.prop'     "$MODPATH"
 extract "$ZIPFILE" 'post-fs-data.sh' "$MODPATH"
 extract "$ZIPFILE" 'service.sh'      "$MODPATH"
 extract "$ZIPFILE" 'uninstall.sh'    "$MODPATH"
+extract "$ZIPFILE" 'rezygisk.sh'     "$MODPATH"
+extract "$ZIPFILE" 'hot-install.sh'  "$MODPATH"
 extract "$ZIPFILE" 'rezygisk.sh' "/data/adb/service.d/"
 
 cp "$MODPATH/module.prop" "$MODPATH/module.prop.bak"
 
 chmod +x "$MODPATH/uninstall.sh"
+chmod +x "$MODPATH/hot-install.sh"
 chmod +x "/data/adb/service.d/rezygisk.sh"
 
 mv "$TMPDIR/sepolicy.rule" "$MODPATH"
@@ -207,4 +210,15 @@ HUAWEI_MAPLE_ENABLED=$(grep_prop ro.maple.enable)
 if [ "$HUAWEI_MAPLE_ENABLED" == "1" ]; then
   ui_print "- Add ro.maple.enable=0"
   echo "ro.maple.enable=0" >>"$MODPATH/system.prop"
+fi
+
+# INFO: KernelSU can swap an updated module in place and run a script without a reboot.
+#         Use it so ReZygisk updates reload the daemon instead of asking for a reboot.
+if [ "$KSU" ] && [ "$KSU_HAS_HOT_INSTALL" = "true" ] && \
+   [ -d /data/adb/modules/rezygisk ] && \
+   [ ! -f /data/adb/modules/rezygisk/disable ] && \
+   [ ! -f /data/adb/modules/rezygisk/remove ]; then
+  ui_print "- Requesting KernelSU hot install (no reboot)"
+  MODULE_HOT_INSTALL_REQUEST=true
+  MODULE_HOT_RUN_SCRIPT=hot-install.sh
 fi

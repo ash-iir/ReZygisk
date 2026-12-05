@@ -41,8 +41,9 @@ int main(int argc, char **argv) {
     if (strcmp(argv[2], "start") == 0) command = START;
     else if (strcmp(argv[2], "stop") == 0) command = STOP;
     else if (strcmp(argv[2], "exit") == 0) command = EXIT;
+    else if (strcmp(argv[2], "reload") == 0) command = RELOAD;
     else {
-      printf("[ReZygisk]: Usage: %s ctl <start|stop|exit>\n", argv[0]);
+      printf("[ReZygisk]: Usage: %s ctl <start|stop|exit|reload>\n", argv[0]);
 
       return 1;
     }
@@ -107,7 +108,7 @@ int main(int argc, char **argv) {
       "Available commands:\n"
       " - monitor\n"
       " - trace <pid> [--restart]\n"
-      " - ctl <start|stop|exit>\n"
+      " - ctl <start|stop|exit|reload>\n"
       " - version: Shows the version of ReZygisk.\n"
       " - info: Shows information about the created daemon/injection.\n"
       "\n"

@@ -37,6 +37,7 @@
 #include "monitor.h"
 
 #define SOCKET_NAME "init_monitor"
+#define LIVE_MODULE_DIR "/data/adb/modules/rezygisk"
 
 #define STOPPED_WITH(sig, event) (WIFSTOPPED(sigchld_status) && (sigchld_status >> 8 == ((sig) | ((event) << 8))))
 
@@ -46,6 +47,8 @@ static void zygote64_exit_callback(void);
 static void zygote32_exit_callback(void);
 static void zygote_poll_timer_callback(void);
 static void soft_reboot_nudge_callback(void);
+static bool ensure_daemon_created(bool is_64bit);
+static void reload_daemons(void);
 
 const char *monitor_stop_reason = NULL;
 static bool zygote_next_cleaned = false;
@@ -747,6 +750,13 @@ void rezygiskd_listener_callback() {
 
         break;
       }
+      case RELOAD: {
+        LOGI("Reload requested");
+
+        reload_daemons();
+
+        break;
+      }
       case ZYGOTE64_INJECTED:
       case ZYGOTE32_INJECTED: {
         LOGI("Received Zygote%s injected command", msg->cmd == ZYGOTE64_INJECTED ? "64" : "32");
@@ -958,6 +968,36 @@ static bool ensure_daemon_created(bool is_64bit) {
   }
 
   return true;
+}
+
+/* INFO: Used by hot install. The monitor keeps running from the module directory
+         it was started in, so after KernelSU swaps the module directory we must
+         chdir to the new one and respawn the daemons from the freshly installed
+         binaries. Existing Zygote processes keep their duplicated companion fds,
+         so no Zygote restart is needed. */
+static void reload_daemons(void) {
+  if (chdir(LIVE_MODULE_DIR) == -1) {
+    PLOGE("chdir " LIVE_MODULE_DIR);
+
+    return;
+  }
+
+  struct rezygiskd_status *statuses[2] = { &status64, &status32 };
+
+  for (int i = 0; i < 2; i++) {
+    struct rezygiskd_status *status = statuses[i];
+
+    if (status->daemon_pid > 0) kill(status->daemon_pid, SIGTERM);
+
+    status->daemon_pid = -1;
+    status->daemon_running = false;
+    status->daemon_restart_count = 0;
+
+    const char *daemon_name = i == 0 ? "./bin/zygiskd64" : "./bin/zygiskd32";
+    if (access(daemon_name, X_OK) == 0) ensure_daemon_created(i == 0);
+  }
+
+  update_status(NULL);
 }
 
 #define CHECK_DAEMON_EXIT(abi)                                         \
