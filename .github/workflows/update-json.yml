@@ -100,7 +100,7 @@ jobs:
 
           VERSION=$(unzip -p "$ZIP" module.prop | sed -n 's/^version=//p' | head -n1)
           CODE=$(unzip -p "$ZIP" module.prop | sed -n 's/^versionCode=//p' | head -n1)
-          URL=$(gh release view "$TAG" --repo "$REPO" --json assets --jq '.assets[] | select(.name | endswith("-release.zip")) | .browser_download_url' | head -n1)
+          URL=$(gh release view "$TAG" --repo "$REPO" --json assets --jq '.assets[] | select(.name | endswith("-release.zip")) | .url' | head -n1)
           if [ -z "$VERSION" ] || [ -z "$CODE" ] || [ -z "$URL" ]; then
             echo "Could not read version, versionCode or asset URL from $TAG"
             exit 1
