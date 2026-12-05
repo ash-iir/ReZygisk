@@ -74,11 +74,13 @@ async function _updateDynamicElement() {
 
     all_modules.forEach((module) => {
       modules_list.innerHTML +=
-        `<div class="dim card" style="padding: 25px 15px; cursor: pointer;">
-          <div class="dimc" style="font-size: 1.1em;">${module.name}</div>
-          <div class="dimc desc" style="font-size: 0.9em; margin-top: 3px; white-space: nowrap; align-items: center; display: flex;">
-            <div class="dimc arch_desc">${strings.arch}</div>
-            <div class="dimc" style="margin-left: 5px;">${module.bitsUsed.join(' / ')}</div>
+        `<div class="dim card module-card">
+          <div class="module-avatar">${(module.name || '?').trim().charAt(0).toUpperCase()}</div>
+          <div class="module-info">
+            <div class="module-name">${module.name}</div>
+            <div class="module-meta">
+              <span class="module-chip">${strings.arch} · ${module.bitsUsed.join(' / ')}</span>
+            </div>
           </div>
         </div>`
     })

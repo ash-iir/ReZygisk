@@ -6,3 +6,15 @@
 .lock {
   color: var(--lock);
 }
+
+#zygote32,
+#zygote64 {
+  padding: 0;
+}
+
+#info_card .hero-main,
+#info_card .hero-text,
+#info_card .hero-label,
+#info_card .hero-state {
+  background-color: transparent;
+}

@@ -1,54 +1,90 @@
-/* INFO: Code shared with settings page */
-.dimc {
-  background: var(--dim);
-  word-break: break-word;
-}
-
 .liste {
-  justify-content: space-between;
-  align-self: center;
   display: flex;
+  align-items: center;
+  justify-content: space-between;
 }
 
 .center {
-  justify-content: center;
-  align-self: center;
   display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.monitor-hero {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 4px 2px 2px;
+}
+
+.monitor-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 6px var(--accent-soft);
+}
+
+.monitor-title {
+  font-size: 1.05em;
+  font-weight: 500;
+}
+
+.monitor-status {
+  margin-top: 4px;
+  color: var(--desc);
+  font-size: .88em;
 }
 
 .button_list {
   display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
-  column-gap: 20px;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-top: 20px;
 }
 
 .button {
-  padding: 1em 0 1em 0;
-  border-radius: 30px;
-  transition: transform 0.1s ease-in-out;
-  background-color: var(--button);
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 6px;
+  border-radius: 16px;
+  font-size: 13px;
+  font-weight: 500;
+  transition: transform .15s, filter .15s;
 }
 
 .button:active {
-  transform: scale(90%);
+  transform: scale(.95);
 }
 
-/* Responsive CSS */
-@media only screen and (max-width: 600px) {
+.btn-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  font-size: 12px;
+  background: rgba(255, 255, 255, .14);
+}
+
+.action-btn.danger {
+  background: linear-gradient(135deg, rgba(255, 82, 95, .24), rgba(255, 82, 95, .07));
+  border: 1px solid rgba(255, 82, 95, .38);
+  color: #ff9aa2;
+}
+
+.action-btn.success {
+  background: linear-gradient(135deg, rgba(52, 211, 153, .22), rgba(52, 211, 153, .06));
+  border: 1px solid rgba(52, 211, 153, .36);
+  color: #7ce7bb;
+}
+
+.action-btn.warning {
+  background: linear-gradient(135deg, rgba(251, 191, 36, .22), rgba(251, 191, 36, .06));
+  border: 1px solid rgba(251, 191, 36, .36);
+  color: #ffd77a;
+}
+
+@media (max-width: 600px) {
   .button_list {
-    display: grid;
     grid-template-columns: 1fr;
-    column-gap: 20px;
-  }
-  .button {
-    padding: 25px 0 25px 0;
-    border-radius: 40px;
-    margin: 0.5em 0 0.5em;
-    transition: transform 0.15s ease-in-out;
-    background-color: var(--button);
-    font-size: 18px;
-  }
-  .button:active {
-    transform: scale(90%);
   }
 }

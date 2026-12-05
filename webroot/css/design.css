@@ -1,0 +1,444 @@
+/*
+  ReZygisk WebUI design layer.
+  Loaded after css/index.css so it can restyle without touching the
+  page-loader keyframes that pageLoader.js depends on.
+*/
+
+:root {
+  --accent: #ff5a63;
+  --accent-2: #ffa35c;
+  --accent-soft: rgba(255, 90, 99, .14);
+  --surface: #1b1b1d;
+  --surface-2: #242427;
+  --line: rgba(255, 255, 255, .07);
+  --nav-bg: rgba(22, 22, 24, .78);
+  --shadow: 0 14px 34px rgba(0, 0, 0, .45);
+  --radius-lg: 24px;
+  --radius-md: 16px;
+  --radius-sm: 12px;
+}
+
+/* ---------- Base ---------- */
+
+html, body {
+  background-color: var(--background);
+}
+
+body {
+  background-image:
+    radial-gradient(120% 55% at 15% -10%, var(--accent-soft), transparent 60%),
+    radial-gradient(90% 40% at 100% 0%, rgba(255, 163, 92, .07), transparent 65%) !important;
+  background-attachment: fixed;
+}
+
+a {
+  color: var(--accent);
+}
+
+/* ---------- Header ---------- */
+
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: calc(18px + var(--rz-inset-top, var(--window-inset-top, 0px))) 20px 14px;
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: .2px;
+  background: linear-gradient(180deg, var(--background) 55%, transparent) !important;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.header::after {
+  content: '';
+  position: absolute;
+  left: 20px;
+  bottom: 4px;
+  width: 34px;
+  height: 3px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+}
+
+/* ---------- Cards ---------- */
+
+.card {
+  position: relative;
+  margin: 0 15px 12px;
+  padding: 18px;
+  border-radius: var(--radius-lg);
+  color: var(--font);
+  background-color: var(--surface) !important;
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+}
+
+.card.dim, .card.bright {
+  border: 1px solid var(--line);
+  background-color: var(--surface) !important;
+}
+
+.card.bright {
+  overflow: hidden;
+}
+
+/* Soft status glow driven by the existing --bright variable (updated by home JS). */
+.card.bright::before {
+  content: '';
+  position: absolute;
+  inset: -60% 45% 45% -30%;
+  background: var(--bright);
+  filter: blur(70px);
+  opacity: .55;
+  pointer-events: none;
+}
+
+.card.dim::before {
+  content: '';
+  position: absolute;
+  inset: 0 55% 65% 0;
+  background: var(--accent-soft);
+  filter: blur(60px);
+  opacity: .5;
+  pointer-events: none;
+}
+
+.card > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Nested wrappers must not paint the app background over the card. */
+.card .dimc,
+.card .brightc,
+.card .content,
+.card .desc,
+.card .stat-row,
+.card .section-title,
+.card .action_card,
+.card .small_card_bg {
+  background-color: transparent !important;
+}
+
+/* ---------- Typography helpers ---------- */
+
+.section-title {
+  margin: 2px 0 12px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+  color: var(--desc);
+}
+
+.desc {
+  color: var(--desc);
+}
+
+/* ---------- Home stat rows ---------- */
+
+.stat-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 14px;
+  margin-top: 8px;
+  border-radius: var(--radius-sm);
+  background-color: var(--surface-2) !important;
+  border: 1px solid transparent;
+  transition: border-color .18s ease, transform .18s ease;
+}
+
+.stat-row:first-of-type {
+  margin-top: 0;
+}
+
+.stat-label {
+  font-size: 12.5px;
+  letter-spacing: .5px;
+  text-transform: uppercase;
+  color: var(--desc);
+}
+
+.stat-value {
+  font-size: 14.5px;
+  font-weight: 500;
+  text-align: right;
+  word-break: break-word;
+  color: var(--font);
+}
+
+.stat-value.ok { color: #6ee7a8; }
+.stat-value.warn { color: #ffcf70; }
+.stat-value.bad { color: #ff7b84; }
+
+/* ---------- Hero status card ---------- */
+
+.hero {
+  padding: 20px;
+}
+
+.hero-main {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.hero-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 58px;
+  height: 58px;
+  border-radius: 18px;
+  background: linear-gradient(145deg, var(--accent), var(--accent-2)) !important;
+  box-shadow: 0 10px 24px rgba(255, 90, 99, .32);
+}
+
+.hero-icon img {
+  width: 30px;
+  height: 30px;
+  filter: brightness(0) invert(1);
+  background: transparent !important;
+}
+
+.hero-text {
+  min-width: 0;
+}
+
+.hero-label {
+  font-size: 11px;
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+  color: var(--desc);
+}
+
+.hero-state {
+  margin-top: 4px;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--font);
+}
+
+/* ---------- Navbar ---------- */
+
+#navbar_support_div {
+  padding: 0 12px calc(12px + var(--rz-inset-bottom, var(--window-inset-bottom, 0px)));
+  pointer-events: none;
+}
+
+#navbar {
+  pointer-events: auto;
+  position: fixed;
+  left: 14px;
+  right: 14px;
+  bottom: calc(14px + var(--rz-inset-bottom, var(--window-inset-bottom, 0px)));
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  background: var(--nav-bg) !important;
+  border: 1px solid var(--line);
+  border-radius: 26px;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, .45);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  font-size: 15px;
+}
+
+#navbar .nav_dimc,
+#navbar .navicon_support {
+  background-color: transparent !important;
+}
+
+#navbar .navtitle {
+  margin-top: 6px;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: .3px;
+  color: var(--desc);
+  transition: color .18s ease;
+}
+
+#navbar label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 60px;
+  padding: 6px 4px 2px;
+  cursor: pointer;
+}
+
+#navbar .navicon {
+  background-color: transparent;
+  border-radius: 14px;
+  height: 30px;
+  width: 0;
+  transition: width .2s ease, background-color .2s ease;
+}
+
+#navbar .navicon.show {
+  width: 60px;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2)) !important;
+  box-shadow: 0 8px 18px rgba(255, 90, 99, .35);
+}
+
+#navbar input:checked + label .navtitle {
+  color: var(--font);
+}
+
+#navbar #ni_home,
+#navbar #ni_modules,
+#navbar #ni_actions,
+#navbar #ni_settings {
+  width: 22px;
+  height: 22px;
+  background-size: 22px 22px;
+}
+
+/* ---------- Buttons ---------- */
+
+.action-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 20px 10px;
+  border-radius: 18px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--font);
+  background-color: var(--surface-2);
+  border: 1px solid var(--line);
+  cursor: pointer;
+  transition: transform .16s ease, box-shadow .16s ease, background-color .16s ease;
+}
+
+.action-btn:active {
+  transform: scale(.96);
+}
+
+.btn-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  font-size: 15px;
+  line-height: 1;
+}
+
+.action-btn.danger .btn-icon {
+  background: rgba(255, 90, 99, .16);
+  color: #ff8189;
+}
+
+.action-btn.success .btn-icon {
+  background: rgba(52, 211, 153, .15);
+  color: #5eead4;
+}
+
+.action-btn.warning .btn-icon {
+  background: rgba(251, 191, 36, .15);
+  color: #fcd34d;
+}
+
+.action-btn.danger { border-color: rgba(255, 90, 99, .28); }
+.action-btn.success { border-color: rgba(52, 211, 153, .24); }
+.action-btn.warning { border-color: rgba(251, 191, 36, .24); }
+
+/* ---------- Chips ---------- */
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: .3px;
+  color: var(--desc);
+  background-color: var(--surface-2);
+  border: 1px solid var(--line);
+}
+
+.chip.accent {
+  color: var(--font);
+  background-color: var(--accent-soft);
+  border-color: rgba(255, 90, 99, .28);
+}
+
+/* ---------- Loading screen ---------- */
+
+#loading_screen {
+  background-color: var(--background) !important;
+  background-image:
+    radial-gradient(80% 50% at 50% 0%, var(--accent-soft), transparent 70%) !important;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.loading-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.loading-mark {
+  width: 52px;
+  height: 52px;
+  filter: brightness(0) invert(1);
+  opacity: .95;
+  background: transparent !important;
+}
+
+.loading-name {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--font);
+}
+
+#loading_screen .loader {
+  width: 2.2em;
+  height: 2.2em;
+  border-width: 4px;
+}
+
+/* ---------- Desktop / landscape ---------- */
+
+@media ((min-width: 850px) and (orientation: landscape)), (max-width: 350px) {
+  #navbar {
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%) scale(.92);
+    width: auto;
+    min-width: 320px;
+    bottom: calc(20px + var(--rz-inset-bottom, var(--window-inset-bottom, 0px)));
+    padding: 10px 18px;
+  }
+
+  #navbar .navtitle {
+    display: none;
+  }
+
+  .panel {
+    max-width: 760px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+}
