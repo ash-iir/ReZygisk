@@ -908,6 +908,97 @@ int save_mns_fd(int pid, enum MountNamespaceState mns_state, struct root_impl im
       if (mount(NULL, "/", NULL, MS_REC | MS_SLAVE, NULL) == -1) {
         LOGW("Failed to set root MS_SLAVE: %s", strerror(errno));
       }
+
+      if (!umount_root(impl)) {
+        LOGE("Failed to umount root");
+
+        if (write_uint8_t(socket_child, 0) == -1)
+          LOGE("Failed to write to socket_child: %s", strerror(errno));
+
+        goto finalize_mns_fork;
+      }
+
+      lock_clean_mns_propagation();
+    }
+
+    if (write_uint8_t(socket_child, 1) == -1) {
+      LOGE("Failed to write to socket_child: %s", strerror(errno));
+
+      close(socket_child);
+
+      _exit(1);
+    }
+
+    uint8_t has_opened = 0;
+    if (read_uint8_t(socket_child, &has_opened) == -1)
+      LOGE("Failed to read from socket_child: %s", strerror(errno));
+
+    finalize_mns_fork:
+      close(socket_child);
+
+      _exit(0);
+  }
+
+  close(socket_child);
+
+  uint8_t has_succeeded = 0;
+  if (read_uint8_t(socket_parent, &has_succeeded) == -1) {
+    LOGE("Failed to read from socket_parent: %s", strerror(errno));
+
+    close(socket_parent);
+    waitpid(fork_pid, NULL, 0);
+
+    return old_clean_fd;
+  }
+
+  if (!has_succeeded) {
+    LOGE("Failed to umount root");
+
+    close(socket_parent);
+    waitpid(fork_pid, NULL, 0);
+
+    return old_clean_fd;
+  }
+
+  char ns_path[PATH_MAX];
+  snprintf(ns_path, PATH_MAX, "/proc/%d/ns/mnt", fork_pid);
+
+  int ns_fd = open(ns_path, O_RDONLY | O_CLOEXEC);
+  if (ns_fd == -1) {
+    LOGE("open: %s", strerror(errno));
+
+    close(socket_parent);
+    waitpid(fork_pid, NULL, 0);
+
+    return old_clean_fd;
+  }
+
+  uint8_t opened_signal = 1;
+  if (write_uint8_t(socket_parent, opened_signal) == -1) {
+    LOGE("Failed to write to socket_parent: %s", strerror(errno));
+
+    close(ns_fd);
+    close(socket_parent);
+    waitpid(fork_pid, NULL, 0);
+
+    return old_clean_fd;
+  }
+
+  if (close(socket_parent) == -1) {
+    LOGE("Failed to close socket_parent: %s", strerror(errno));
+
+    close(ns_fd);
+    waitpid(fork_pid, NULL, 0);
+
+    return old_clean_fd;
+  }
+
+  if (waitpid(fork_pid, NULL, 0) == -1) {
+    LOGE("waitpid: %s", strerror(errno));
+
+    close(ns_fd);
+
+    return old_clean_fd;
   }
 
   if (mns_state == Clean) {
