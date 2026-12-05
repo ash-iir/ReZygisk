@@ -4,6 +4,9 @@ on:
   push:
     branches: [ main ]
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -44,3 +47,41 @@ jobs:
         with:
           path: "build/out/ReZygisk-v*-debug.zip"
           archive: false
+
+      # INFO: Publish every successful main build straight to Releases on main.
+      - name: Publish release on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+
+          REL_ZIP=$(find build/out -maxdepth 1 -name 'ReZygisk-v*-release.zip' -print -quit)
+          if [ -z "$REL_ZIP" ]; then
+            echo "No release zip produced; skipping release."
+            exit 0
+          fi
+
+          BASE=$(basename "$REL_ZIP")
+          # ReZygisk-<tag>-release.zip  ->  <tag>
+          TAG=${BASE#ReZygisk-}
+          TAG=${TAG%-release.zip}
+          echo "Resolved release tag: $TAG"
+
+          if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+            echo "Release $TAG already exists; skipping."
+            exit 0
+          fi
+
+          ASSETS=("$REL_ZIP")
+          DBG_ZIP=$(find build/out -maxdepth 1 -name 'ReZygisk-v*-debug.zip' -print -quit || true)
+          [ -n "${DBG_ZIP:-}" ] && ASSETS+=("$DBG_ZIP")
+
+          gh release create "$TAG" \
+            --repo "$REPO" \
+            --target main \
+            --title "ReZygisk $TAG" \
+            --generate-notes \
+            "${ASSETS[@]}"
+
+          echo "Published release $TAG from main."
