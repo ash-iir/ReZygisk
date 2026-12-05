@@ -1,121 +1,132 @@
 {
-  "langName": "Українська (Україна)",
-  "pages": {
-    "home": {
-      "title": "Головна",
-      "unknown": "Невідомо",
-      "androidVersion": "Версія Android",
-      "linuxKernelVersion": "Версія ядра Linux",
-      "status": {
-        "notWorking": "Не працює",
-        "ok": "Працює",
-        "partially": "Частково працює"
-      },
-      "info": {
-        "version": "Версія",
-        "root": "Root реалізація",
-        "zygote": {
-          "injected": "Ін'єктовано",
-          "notInjected": "Не ін'єктовано",
-          "unknown": "Невідомо"
-        }
-      },
-      "stealth": {
-        "title": "Прихованість і діагностика",
-        "initTracerPid": "init TracerPid",
-        "anonymousMemory": "Анонімна пам'ять",
-        "cleanAppMounts": "Чисті монтування додатків",
-        "zygoteNext": "zygote_next",
-        "randomizedSockets": "Випадкові сокети",
-        "status": {
-          "detached": "Відключено",
-          "tracing": "Відстеження",
-          "active": "Активно",
-          "off": "Вимк",
-          "rebootRequired": "Потрібне перезавантаження",
-          "cleaned": "Очищено",
-          "exposed": "Виявлено",
-          "notPresent": "Відсутній"
-        }
-      }
-    },
-    "actions": {
-      "title": "Дії",
-      "monitor": {
-        "title": "Моніторинг",
-        "status": {
-          "tracing": "Відстежується",
-          "stopping": "Зупиняється",
-          "stopped": "Зупинено",
-          "exiting": "Виходить",
-          "unknown": "Невідомий",
-          "autoDetached": "Автовідключено"
-        },
-        "button": {
-          "start": "Почати",
-          "stop": "Зупинити",
-          "pause": "Пауза"
-        }
-      }
-    },
-    "modules": {
-      "title": "Модулі",
-      "notAvaliable": "Немає модулів, які би використовували Zygisk.",
-      "arch": "Архітектура: "
-    },
-    "settings": {
-      "title": "Налаштування",
-      "language": {
-        "title": "Змінити мову",
-        "description": "Змінити мову веб-інтерфейсу на вибрану"
-      },
-      "fullscreen": {
-        "title": "Вимкнути повноекранний режим веб-інтерфейсу",
-        "description": "Ця опція не дозволить веб-інтерфейсу заповнювати весь екран."
-      },
-      "theme": {
-        "title": "Змінити тему веб-інтерфейсу",
-        "description": "Виберіть тему системи для поточного веб-інтерфейсу"
-      },
-      "font": {
-        "title": "Увімкнути системний шрифт",
-        "description": "Ця опція увімкне системний шрифт у поточному WebUI. Примітка: Може бути несумісною з FlipFont"
-      },
-      "moduleDevelopers": "Розробник(и) модуля",
-      "WebUIDevelopers": "Розробник(и) веб-інтерфейсу",
-      "orginalDevelopers": "Розробник(и) оригінального модуля",
-      "moduleLicense": "Ліцензія модуля",
-      "anonymousMemory": {
-        "title": "Anonymous memory",
-        "description": "Load ReZygisk and modules into anonymous memory to hide file paths in maps. Reboot to apply."
-      },
-      "cleanZygoteNext": {
-        "title": "Clean zygote_next mounts (Android 17+)",
-        "description": "Isolate /system/bin/zygote_next mount namespace and detach /adb mounts. Reboot to apply."
-      },
-      "autoDetachInit": {
-        "title": "Auto-detach from init",
-        "description": "Detach ptrace from PID 1 once zygote injection completes (takes effect on reboot)"
-      },
-      "cleanAppMounts": {
-        "title": "Clean mounts for all apps",
-        "description": "Use a clean mount namespace for non-root apps without disabling Zygisk modules"
-      }
-    },
-    "mini_settings_language": {
-      "title": "Змінити мову"
-    },
-    "mini_settings_theme": {
-      "title": "Змінити тему веб-інтерфейсу",
-      "theme": {
-        "dark": "Темна тема",
-        "light": "Світла тема",
-        "amoled": "Amoled-тема",
-        "system_based": "Системна тема"
-      }
-    }
-  },
-  "globals": {
-    "unknown": "Невідомо"
-  }
+	"langName": "Українська (Україна)",
+	"pages": {
+		"home": {
+			"title": "Головна",
+			"unknown": "Невідомо",
+			"androidVersion": "Версія Android",
+			"linuxKernelVersion": "Версія ядра Linux",
+			"status": {
+				"notWorking": "Не працює",
+				"ok": "Працює",
+				"partially": "Частково працює"
+			},
+			"info": {
+				"version": "Версія",
+				"root": "Root реалізація",
+				"zygote": {
+					"injected": "Ін'єктовано",
+					"notInjected": "Не ін'єктовано",
+					"unknown": "Невідомо"
+				}
+			},
+			"stealth": {
+				"title": "Прихованість і діагностика",
+				"initTracerPid": "init TracerPid",
+				"anonymousMemory": "Анонімна пам'ять",
+				"cleanAppMounts": "Чисті монтування додатків",
+				"zygoteNext": "zygote_next",
+				"randomizedSockets": "Випадкові сокети",
+				"status": {
+					"detached": "Відключено",
+					"tracing": "Відстеження",
+					"active": "Активно",
+					"off": "Вимк",
+					"rebootRequired": "Потрібне перезавантаження",
+					"cleaned": "Очищено",
+					"exposed": "Виявлено",
+					"notPresent": "Відсутній"
+				}
+			},
+			"duckCleaner": {
+				"title": "Duck Detector Cleaner",
+				"description": "Enables all stealth toggles and wipes known root-detection artifacts, then rebuilds a clean mount view. Reboot for full effect.",
+				"button": "Remove Duck Detections",
+				"working": "Clearing detections...",
+				"done": "Detections cleared. Reboot for full effect.",
+				"artifactsSuffix": " artifact(s) removed",
+				"error": "Could not clear everything. Root access may be required.",
+				"toastDone": "Duck detections cleared",
+				"toastError": "Duck cleaner failed"
+			}
+		},
+		"actions": {
+			"title": "Дії",
+			"monitor": {
+				"title": "Моніторинг",
+				"status": {
+					"tracing": "Відстежується",
+					"stopping": "Зупиняється",
+					"stopped": "Зупинено",
+					"exiting": "Виходить",
+					"unknown": "Невідомий",
+					"autoDetached": "Автовідключено"
+				},
+				"button": {
+					"start": "Почати",
+					"stop": "Зупинити",
+					"pause": "Пауза"
+				}
+			}
+		},
+		"modules": {
+			"title": "Модулі",
+			"notAvaliable": "Немає модулів, які би використовували Zygisk.",
+			"arch": "Архітектура: "
+		},
+		"settings": {
+			"title": "Налаштування",
+			"language": {
+				"title": "Змінити мову",
+				"description": "Змінити мову веб-інтерфейсу на вибрану"
+			},
+			"fullscreen": {
+				"title": "Вимкнути повноекранний режим веб-інтерфейсу",
+				"description": "Ця опція не дозволить веб-інтерфейсу заповнювати весь екран."
+			},
+			"theme": {
+				"title": "Змінити тему веб-інтерфейсу",
+				"description": "Виберіть тему системи для поточного веб-інтерфейсу"
+			},
+			"font": {
+				"title": "Увімкнути системний шрифт",
+				"description": "Ця опція увімкне системний шрифт у поточному WebUI. Примітка: Може бути несумісною з FlipFont"
+			},
+			"moduleDevelopers": "Розробник(и) модуля",
+			"WebUIDevelopers": "Розробник(и) веб-інтерфейсу",
+			"orginalDevelopers": "Розробник(и) оригінального модуля",
+			"moduleLicense": "Ліцензія модуля",
+			"anonymousMemory": {
+				"title": "Anonymous memory",
+				"description": "Load ReZygisk and modules into anonymous memory to hide file paths in maps. Reboot to apply."
+			},
+			"cleanZygoteNext": {
+				"title": "Clean zygote_next mounts (Android 17+)",
+				"description": "Isolate /system/bin/zygote_next mount namespace and detach /adb mounts. Reboot to apply."
+			},
+			"autoDetachInit": {
+				"title": "Auto-detach from init",
+				"description": "Detach ptrace from PID 1 once zygote injection completes (takes effect on reboot)"
+			},
+			"cleanAppMounts": {
+				"title": "Clean mounts for all apps",
+				"description": "Use a clean mount namespace for non-root apps without disabling Zygisk modules"
+			}
+		},
+		"mini_settings_language": {
+			"title": "Змінити мову"
+		},
+		"mini_settings_theme": {
+			"title": "Змінити тему веб-інтерфейсу",
+			"theme": {
+				"dark": "Темна тема",
+				"light": "Світла тема",
+				"amoled": "Amoled-тема",
+				"system_based": "Системна тема"
+			}
+		}
+	},
+	"globals": {
+		"unknown": "Невідомо"
+	}
 }

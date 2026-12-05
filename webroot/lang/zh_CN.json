@@ -1,121 +1,132 @@
 {
-  "langName": "简体中文 (中国)",
-  "pages": {
-    "home": {
-      "title": "主页",
-      "unknown": "未知",
-      "androidVersion": "Android 版本",
-      "linuxKernelVersion": "Linux 内核版本",
-      "status": {
-        "notWorking": "未运行",
-        "ok": "运行中",
-        "partially": "部分运行"
-      },
-      "info": {
-        "version": "版本",
-        "root": "Root 实现",
-        "zygote": {
-          "injected": "已注入",
-          "notInjected": "未注入",
-          "unknown": "未知"
-        }
-      },
-      "stealth": {
-        "title": "隐匿与诊断",
-        "initTracerPid": "init TracerPid",
-        "anonymousMemory": "匿名内存",
-        "cleanAppMounts": "清理应用挂载",
-        "zygoteNext": "zygote_next",
-        "randomizedSockets": "随机化 Socket",
-        "status": {
-          "detached": "已分离",
-          "tracing": "追踪中",
-          "active": "已启用",
-          "off": "已关闭",
-          "rebootRequired": "需要重启",
-          "cleaned": "已清理",
-          "exposed": "已暴露",
-          "notPresent": "不存在"
-        }
-      }
-    },
-    "actions": {
-      "title": "操作",
-      "monitor": {
-        "title": "监控",
-        "status": {
-          "tracing": "追踪中",
-          "stopping": "正在停止",
-          "stopped": "已停止",
-          "exiting": "正在退出",
-          "unknown": "未知",
-          "autoDetached": "已自动分离"
-        },
-        "button": {
-          "start": "启动",
-          "stop": "停止",
-          "pause": "暂停"
-        }
-      }
-    },
-    "modules": {
-      "title": "模块",
-      "notAvaliable": "目前没有模块使用 Zygisk",
-      "arch": "架构: "
-    },
-    "settings": {
-      "title": "设置",
-      "language": {
-        "title": "语言",
-        "description": "将 WebUI 的语言切换为所选语言。"
-      },
-      "fullscreen": {
-        "title": "禁用 WebUI 全屏模式",
-        "description": "启用此选项后，WebUI 将不会占满整个屏幕。"
-      },
-      "theme": {
-        "title": "更改 WebUI 主题",
-        "description": "为当前 WebUI 选择系统主题。"
-      },
-      "font": {
-        "title": "启用系统字体",
-        "description": "此选项会在Web界面启用系统字体。可能与FlipFont不兼容。"
-      },
-      "moduleDevelopers": "模块开发者",
-      "WebUIDevelopers": "WebUI 开发者",
-      "orginalDevelopers": "原始模块开发者",
-      "moduleLicense": "模块许可证",
-      "anonymousMemory": {
-        "title": "Anonymous memory",
-        "description": "Load ReZygisk and modules into anonymous memory to hide file paths in maps. Reboot to apply."
-      },
-      "cleanZygoteNext": {
-        "title": "Clean zygote_next mounts (Android 17+)",
-        "description": "Isolate /system/bin/zygote_next mount namespace and detach /adb mounts. Reboot to apply."
-      },
-      "autoDetachInit": {
-        "title": "Auto-detach from init",
-        "description": "Detach ptrace from PID 1 once zygote injection completes (takes effect on reboot)"
-      },
-      "cleanAppMounts": {
-        "title": "Clean mounts for all apps",
-        "description": "Use a clean mount namespace for non-root apps without disabling Zygisk modules"
-      }
-    },
-    "mini_settings_language": {
-      "title": "语言"
-    },
-    "mini_settings_theme": {
-      "title": "更改 WebUI 主题",
-      "theme": {
-        "dark": "深色主题",
-        "light": "浅色主题",
-        "amoled": "Amoled 主题",
-        "system_based": "跟随系统"
-      }
-    }
-  },
-  "globals": {
-    "unknown": "未知"
-  }
+	"langName": "简体中文 (中国)",
+	"pages": {
+		"home": {
+			"title": "主页",
+			"unknown": "未知",
+			"androidVersion": "Android 版本",
+			"linuxKernelVersion": "Linux 内核版本",
+			"status": {
+				"notWorking": "未运行",
+				"ok": "运行中",
+				"partially": "部分运行"
+			},
+			"info": {
+				"version": "版本",
+				"root": "Root 实现",
+				"zygote": {
+					"injected": "已注入",
+					"notInjected": "未注入",
+					"unknown": "未知"
+				}
+			},
+			"stealth": {
+				"title": "隐匿与诊断",
+				"initTracerPid": "init TracerPid",
+				"anonymousMemory": "匿名内存",
+				"cleanAppMounts": "清理应用挂载",
+				"zygoteNext": "zygote_next",
+				"randomizedSockets": "随机化 Socket",
+				"status": {
+					"detached": "已分离",
+					"tracing": "追踪中",
+					"active": "已启用",
+					"off": "已关闭",
+					"rebootRequired": "需要重启",
+					"cleaned": "已清理",
+					"exposed": "已暴露",
+					"notPresent": "不存在"
+				}
+			},
+			"duckCleaner": {
+				"title": "Duck Detector Cleaner",
+				"description": "Enables all stealth toggles and wipes known root-detection artifacts, then rebuilds a clean mount view. Reboot for full effect.",
+				"button": "Remove Duck Detections",
+				"working": "Clearing detections...",
+				"done": "Detections cleared. Reboot for full effect.",
+				"artifactsSuffix": " artifact(s) removed",
+				"error": "Could not clear everything. Root access may be required.",
+				"toastDone": "Duck detections cleared",
+				"toastError": "Duck cleaner failed"
+			}
+		},
+		"actions": {
+			"title": "操作",
+			"monitor": {
+				"title": "监控",
+				"status": {
+					"tracing": "追踪中",
+					"stopping": "正在停止",
+					"stopped": "已停止",
+					"exiting": "正在退出",
+					"unknown": "未知",
+					"autoDetached": "已自动分离"
+				},
+				"button": {
+					"start": "启动",
+					"stop": "停止",
+					"pause": "暂停"
+				}
+			}
+		},
+		"modules": {
+			"title": "模块",
+			"notAvaliable": "目前没有模块使用 Zygisk",
+			"arch": "架构: "
+		},
+		"settings": {
+			"title": "设置",
+			"language": {
+				"title": "语言",
+				"description": "将 WebUI 的语言切换为所选语言。"
+			},
+			"fullscreen": {
+				"title": "禁用 WebUI 全屏模式",
+				"description": "启用此选项后，WebUI 将不会占满整个屏幕。"
+			},
+			"theme": {
+				"title": "更改 WebUI 主题",
+				"description": "为当前 WebUI 选择系统主题。"
+			},
+			"font": {
+				"title": "启用系统字体",
+				"description": "此选项会在Web界面启用系统字体。可能与FlipFont不兼容。"
+			},
+			"moduleDevelopers": "模块开发者",
+			"WebUIDevelopers": "WebUI 开发者",
+			"orginalDevelopers": "原始模块开发者",
+			"moduleLicense": "模块许可证",
+			"anonymousMemory": {
+				"title": "Anonymous memory",
+				"description": "Load ReZygisk and modules into anonymous memory to hide file paths in maps. Reboot to apply."
+			},
+			"cleanZygoteNext": {
+				"title": "Clean zygote_next mounts (Android 17+)",
+				"description": "Isolate /system/bin/zygote_next mount namespace and detach /adb mounts. Reboot to apply."
+			},
+			"autoDetachInit": {
+				"title": "Auto-detach from init",
+				"description": "Detach ptrace from PID 1 once zygote injection completes (takes effect on reboot)"
+			},
+			"cleanAppMounts": {
+				"title": "Clean mounts for all apps",
+				"description": "Use a clean mount namespace for non-root apps without disabling Zygisk modules"
+			}
+		},
+		"mini_settings_language": {
+			"title": "语言"
+		},
+		"mini_settings_theme": {
+			"title": "更改 WebUI 主题",
+			"theme": {
+				"dark": "深色主题",
+				"light": "浅色主题",
+				"amoled": "Amoled 主题",
+				"system_based": "跟随系统"
+			}
+		}
+	},
+	"globals": {
+		"unknown": "未知"
+	}
 }

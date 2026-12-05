@@ -1,121 +1,132 @@
 {
-  "langName": "Bahasa Indonesia (Indonesia)",
-  "pages": {
-    "home": {
-      "title": "Beranda",
-      "unknown": "Tidak diketahui",
-      "androidVersion": "Versi Android",
-      "linuxKernelVersion": "Versi Kernel Linux",
-      "status": {
-        "notWorking": "Tidak Berfungsi",
-        "ok": "Berfungsi",
-        "partially": "Berfungsi Sebagian"
-      },
-      "info": {
-        "version": "Versi",
-        "root": "Implementasi Root",
-        "zygote": {
-          "injected": "Terinjeksi",
-          "notInjected": "Tidak Terinjeksi",
-          "unknown": "Tidak diketahui"
-        }
-      },
-      "stealth": {
-        "title": "Stealth & Diagnostik",
-        "initTracerPid": "init TracerPid",
-        "anonymousMemory": "Memori Anonim",
-        "cleanAppMounts": "Bersihkan Mount Aplikasi",
-        "zygoteNext": "zygote_next",
-        "randomizedSockets": "Soket Acak",
-        "status": {
-          "detached": "Terlepas",
-          "tracing": "Melacak",
-          "active": "Aktif",
-          "off": "Mati",
-          "rebootRequired": "Perlu mulai ulang",
-          "cleaned": "Dibersihkan",
-          "exposed": "Terbuka",
-          "notPresent": "Tidak ada"
-        }
-      }
-    },
-    "actions": {
-      "title": "Tindakan",
-      "monitor": {
-        "title": "Pemantauan",
-        "status": {
-          "tracing": "Melacak",
-          "stopping": "Menghentikan",
-          "stopped": "Terhenti",
-          "exiting": "Sedang Keluar",
-          "unknown": "Tidak diketahui",
-          "autoDetached": "Terlepas otomatis"
-        },
-        "button": {
-          "pause": "Jeda",
-          "stop": "Berhenti",
-          "start": "Mulai"
-        }
-      }
-    },
-    "modules": {
-      "title": "Modul",
-      "notAvaliable": "Tidak ada modul yang menggunakan Zygisk.",
-      "arch": "Arsitektur: "
-    },
-    "settings": {
-      "title": "Pengaturan",
-      "language": {
-        "title": "Ubah Bahasa",
-        "description": "Ubah bahasa WebUI sesuai yang anda pilih."
-      },
-      "fullscreen": {
-        "title": "Mematikan mode layar penuh di WebUI",
-        "description": "Pilihan ini dapat membuat WebUI tidak menggunakan layar penuh."
-      },
-      "theme": {
-        "title": "Ubah Tema WebUI",
-        "description": "Pilih tema sistem untuk WebUI saat ini."
-      },
-      "font": {
-        "title": "Gunakan Font Sistem",
-        "description": "Opsi ini akan mengaktifkan font sistem pada WebUI saat ini. (Mungkin tidak kompatibel dengan FlipFont)"
-      },
-      "moduleDevelopers": "Pengembang Modul",
-      "WebUIDevelopers": "Pengembang WebUI",
-      "orginalDevelopers": "Pengembang Modul Asli",
-      "moduleLicense": "Lisensi Modul",
-      "anonymousMemory": {
-        "title": "Anonymous memory",
-        "description": "Load ReZygisk and modules into anonymous memory to hide file paths in maps. Reboot to apply."
-      },
-      "cleanZygoteNext": {
-        "title": "Clean zygote_next mounts (Android 17+)",
-        "description": "Isolate /system/bin/zygote_next mount namespace and detach /adb mounts. Reboot to apply."
-      },
-      "autoDetachInit": {
-        "title": "Auto-detach from init",
-        "description": "Detach ptrace from PID 1 once zygote injection completes (takes effect on reboot)"
-      },
-      "cleanAppMounts": {
-        "title": "Clean mounts for all apps",
-        "description": "Use a clean mount namespace for non-root apps without disabling Zygisk modules"
-      }
-    },
-    "mini_settings_language": {
-      "title": "Ubah Bahasa"
-    },
-    "mini_settings_theme": {
-      "title": "Ubah Tema WebUI",
-      "theme": {
-        "dark": "Mode Gelap",
-        "light": "Mode Terang",
-        "amoled": "Mode Amoled",
-        "system_based": "Mengikuti Tema Sistem"
-      }
-    }
-  },
-  "globals": {
-    "unknown": "Tidak diketahui"
-  }
+	"langName": "Bahasa Indonesia (Indonesia)",
+	"pages": {
+		"home": {
+			"title": "Beranda",
+			"unknown": "Tidak diketahui",
+			"androidVersion": "Versi Android",
+			"linuxKernelVersion": "Versi Kernel Linux",
+			"status": {
+				"notWorking": "Tidak Berfungsi",
+				"ok": "Berfungsi",
+				"partially": "Berfungsi Sebagian"
+			},
+			"info": {
+				"version": "Versi",
+				"root": "Implementasi Root",
+				"zygote": {
+					"injected": "Terinjeksi",
+					"notInjected": "Tidak Terinjeksi",
+					"unknown": "Tidak diketahui"
+				}
+			},
+			"stealth": {
+				"title": "Stealth & Diagnostik",
+				"initTracerPid": "init TracerPid",
+				"anonymousMemory": "Memori Anonim",
+				"cleanAppMounts": "Bersihkan Mount Aplikasi",
+				"zygoteNext": "zygote_next",
+				"randomizedSockets": "Soket Acak",
+				"status": {
+					"detached": "Terlepas",
+					"tracing": "Melacak",
+					"active": "Aktif",
+					"off": "Mati",
+					"rebootRequired": "Perlu mulai ulang",
+					"cleaned": "Dibersihkan",
+					"exposed": "Terbuka",
+					"notPresent": "Tidak ada"
+				}
+			},
+			"duckCleaner": {
+				"title": "Duck Detector Cleaner",
+				"description": "Enables all stealth toggles and wipes known root-detection artifacts, then rebuilds a clean mount view. Reboot for full effect.",
+				"button": "Remove Duck Detections",
+				"working": "Clearing detections...",
+				"done": "Detections cleared. Reboot for full effect.",
+				"artifactsSuffix": " artifact(s) removed",
+				"error": "Could not clear everything. Root access may be required.",
+				"toastDone": "Duck detections cleared",
+				"toastError": "Duck cleaner failed"
+			}
+		},
+		"actions": {
+			"title": "Tindakan",
+			"monitor": {
+				"title": "Pemantauan",
+				"status": {
+					"tracing": "Melacak",
+					"stopping": "Menghentikan",
+					"stopped": "Terhenti",
+					"exiting": "Sedang Keluar",
+					"unknown": "Tidak diketahui",
+					"autoDetached": "Terlepas otomatis"
+				},
+				"button": {
+					"pause": "Jeda",
+					"stop": "Berhenti",
+					"start": "Mulai"
+				}
+			}
+		},
+		"modules": {
+			"title": "Modul",
+			"notAvaliable": "Tidak ada modul yang menggunakan Zygisk.",
+			"arch": "Arsitektur: "
+		},
+		"settings": {
+			"title": "Pengaturan",
+			"language": {
+				"title": "Ubah Bahasa",
+				"description": "Ubah bahasa WebUI sesuai yang anda pilih."
+			},
+			"fullscreen": {
+				"title": "Mematikan mode layar penuh di WebUI",
+				"description": "Pilihan ini dapat membuat WebUI tidak menggunakan layar penuh."
+			},
+			"theme": {
+				"title": "Ubah Tema WebUI",
+				"description": "Pilih tema sistem untuk WebUI saat ini."
+			},
+			"font": {
+				"title": "Gunakan Font Sistem",
+				"description": "Opsi ini akan mengaktifkan font sistem pada WebUI saat ini. (Mungkin tidak kompatibel dengan FlipFont)"
+			},
+			"moduleDevelopers": "Pengembang Modul",
+			"WebUIDevelopers": "Pengembang WebUI",
+			"orginalDevelopers": "Pengembang Modul Asli",
+			"moduleLicense": "Lisensi Modul",
+			"anonymousMemory": {
+				"title": "Anonymous memory",
+				"description": "Load ReZygisk and modules into anonymous memory to hide file paths in maps. Reboot to apply."
+			},
+			"cleanZygoteNext": {
+				"title": "Clean zygote_next mounts (Android 17+)",
+				"description": "Isolate /system/bin/zygote_next mount namespace and detach /adb mounts. Reboot to apply."
+			},
+			"autoDetachInit": {
+				"title": "Auto-detach from init",
+				"description": "Detach ptrace from PID 1 once zygote injection completes (takes effect on reboot)"
+			},
+			"cleanAppMounts": {
+				"title": "Clean mounts for all apps",
+				"description": "Use a clean mount namespace for non-root apps without disabling Zygisk modules"
+			}
+		},
+		"mini_settings_language": {
+			"title": "Ubah Bahasa"
+		},
+		"mini_settings_theme": {
+			"title": "Ubah Tema WebUI",
+			"theme": {
+				"dark": "Mode Gelap",
+				"light": "Mode Terang",
+				"amoled": "Mode Amoled",
+				"system_based": "Mengikuti Tema Sistem"
+			}
+		}
+	},
+	"globals": {
+		"unknown": "Tidak diketahui"
+	}
 }

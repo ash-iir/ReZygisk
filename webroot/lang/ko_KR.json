@@ -1,121 +1,132 @@
 {
-  "langName": "한국어",
-  "pages": {
-    "home": {
-      "title": "홈",
-      "unknown": "알 수 없음",
-      "androidVersion": "Android 버전",
-      "linuxKernelVersion": "Linux 커널 버전",
-      "status": {
-        "notWorking": "작동 안 함",
-        "ok": "정상",
-        "partially": "일부 작동"
-      },
-      "info": {
-        "version": "버전",
-        "root": "ROOT 구현",
-        "zygote": {
-          "injected": "주입됨",
-          "notInjected": "주입되지 않음",
-          "unknown": "알 수 없음"
-        }
-      },
-      "stealth": {
-        "title": "은닉 및 진단",
-        "initTracerPid": "init TracerPid",
-        "anonymousMemory": "익명 메모리",
-        "cleanAppMounts": "앱 마운트 정리",
-        "zygoteNext": "zygote_next",
-        "randomizedSockets": "무작위 소켓",
-        "status": {
-          "detached": "분리됨",
-          "tracing": "추적 중",
-          "active": "활성",
-          "off": "꺼짐",
-          "rebootRequired": "재부팅 필요",
-          "cleaned": "정리됨",
-          "exposed": "노출됨",
-          "notPresent": "없음"
-        }
-      }
-    },
-    "actions": {
-      "title": "동작",
-      "monitor": {
-        "title": "감시",
-        "status": {
-          "tracing": "추적 중",
-          "stopping": "중지 중",
-          "stopped": "중지됨",
-          "exiting": "종료 중",
-          "unknown": "알 수 없음",
-          "autoDetached": "자동 분리됨"
-        },
-        "button": {
-          "start": "시작",
-          "stop": "중지",
-          "pause": "일시 중지"
-        }
-      }
-    },
-    "modules": {
-      "title": "모듈",
-      "notAvaliable": "Zygisk를 사용하는 모듈이 없습니다.",
-      "arch": "아키텍처: "
-    },
-    "settings": {
-      "title": "설정",
-      "language": {
-        "title": "언어 변경",
-        "description": "WebUI의 언어를 변경합니다."
-      },
-      "fullscreen": {
-        "title": "WebUI 전체 화면 모드 비활성화",
-        "description": "WebUI가 화면 전체를 채우지 않습니다."
-      },
-      "theme": {
-        "title": "WebUI 테마 변경",
-        "description": "현재 WebUI의 시스템 테마를 선택합니다."
-      },
-      "font": {
-        "title": "시스템 글꼴 활성화",
-        "description": "현재 WebUI에서 시스템 글꼴을 사용합니다. 참고: FlipFont와 호환되지 않을 수 있습니다."
-      },
-      "moduleDevelopers": "모듈 개발자",
-      "WebUIDevelopers": "WebUI 개발자",
-      "orginalDevelopers": "원작 모듈 개발자",
-      "moduleLicense": "모듈 라이선스",
-      "anonymousMemory": {
-        "title": "Anonymous memory",
-        "description": "Load ReZygisk and modules into anonymous memory to hide file paths in maps. Reboot to apply."
-      },
-      "cleanZygoteNext": {
-        "title": "Clean zygote_next mounts (Android 17+)",
-        "description": "Isolate /system/bin/zygote_next mount namespace and detach /adb mounts. Reboot to apply."
-      },
-      "autoDetachInit": {
-        "title": "Auto-detach from init",
-        "description": "Detach ptrace from PID 1 once zygote injection completes (takes effect on reboot)"
-      },
-      "cleanAppMounts": {
-        "title": "Clean mounts for all apps",
-        "description": "Use a clean mount namespace for non-root apps without disabling Zygisk modules"
-      }
-    },
-    "mini_settings_language": {
-      "title": "언어 변경"
-    },
-    "mini_settings_theme": {
-      "title": "WebUI 테마 변경",
-      "theme": {
-        "dark": "다크 테마",
-        "light": "라이트 테마",
-        "amoled": "AMOLED 테마",
-        "system_based": "시스템 기반 테마"
-      }
-    }
-  },
-  "globals": {
-    "unknown": "알 수 없음"
-  }
+	"langName": "한국어",
+	"pages": {
+		"home": {
+			"title": "홈",
+			"unknown": "알 수 없음",
+			"androidVersion": "Android 버전",
+			"linuxKernelVersion": "Linux 커널 버전",
+			"status": {
+				"notWorking": "작동 안 함",
+				"ok": "정상",
+				"partially": "일부 작동"
+			},
+			"info": {
+				"version": "버전",
+				"root": "ROOT 구현",
+				"zygote": {
+					"injected": "주입됨",
+					"notInjected": "주입되지 않음",
+					"unknown": "알 수 없음"
+				}
+			},
+			"stealth": {
+				"title": "은닉 및 진단",
+				"initTracerPid": "init TracerPid",
+				"anonymousMemory": "익명 메모리",
+				"cleanAppMounts": "앱 마운트 정리",
+				"zygoteNext": "zygote_next",
+				"randomizedSockets": "무작위 소켓",
+				"status": {
+					"detached": "분리됨",
+					"tracing": "추적 중",
+					"active": "활성",
+					"off": "꺼짐",
+					"rebootRequired": "재부팅 필요",
+					"cleaned": "정리됨",
+					"exposed": "노출됨",
+					"notPresent": "없음"
+				}
+			},
+			"duckCleaner": {
+				"title": "Duck Detector Cleaner",
+				"description": "Enables all stealth toggles and wipes known root-detection artifacts, then rebuilds a clean mount view. Reboot for full effect.",
+				"button": "Remove Duck Detections",
+				"working": "Clearing detections...",
+				"done": "Detections cleared. Reboot for full effect.",
+				"artifactsSuffix": " artifact(s) removed",
+				"error": "Could not clear everything. Root access may be required.",
+				"toastDone": "Duck detections cleared",
+				"toastError": "Duck cleaner failed"
+			}
+		},
+		"actions": {
+			"title": "동작",
+			"monitor": {
+				"title": "감시",
+				"status": {
+					"tracing": "추적 중",
+					"stopping": "중지 중",
+					"stopped": "중지됨",
+					"exiting": "종료 중",
+					"unknown": "알 수 없음",
+					"autoDetached": "자동 분리됨"
+				},
+				"button": {
+					"start": "시작",
+					"stop": "중지",
+					"pause": "일시 중지"
+				}
+			}
+		},
+		"modules": {
+			"title": "모듈",
+			"notAvaliable": "Zygisk를 사용하는 모듈이 없습니다.",
+			"arch": "아키텍처: "
+		},
+		"settings": {
+			"title": "설정",
+			"language": {
+				"title": "언어 변경",
+				"description": "WebUI의 언어를 변경합니다."
+			},
+			"fullscreen": {
+				"title": "WebUI 전체 화면 모드 비활성화",
+				"description": "WebUI가 화면 전체를 채우지 않습니다."
+			},
+			"theme": {
+				"title": "WebUI 테마 변경",
+				"description": "현재 WebUI의 시스템 테마를 선택합니다."
+			},
+			"font": {
+				"title": "시스템 글꼴 활성화",
+				"description": "현재 WebUI에서 시스템 글꼴을 사용합니다. 참고: FlipFont와 호환되지 않을 수 있습니다."
+			},
+			"moduleDevelopers": "모듈 개발자",
+			"WebUIDevelopers": "WebUI 개발자",
+			"orginalDevelopers": "원작 모듈 개발자",
+			"moduleLicense": "모듈 라이선스",
+			"anonymousMemory": {
+				"title": "Anonymous memory",
+				"description": "Load ReZygisk and modules into anonymous memory to hide file paths in maps. Reboot to apply."
+			},
+			"cleanZygoteNext": {
+				"title": "Clean zygote_next mounts (Android 17+)",
+				"description": "Isolate /system/bin/zygote_next mount namespace and detach /adb mounts. Reboot to apply."
+			},
+			"autoDetachInit": {
+				"title": "Auto-detach from init",
+				"description": "Detach ptrace from PID 1 once zygote injection completes (takes effect on reboot)"
+			},
+			"cleanAppMounts": {
+				"title": "Clean mounts for all apps",
+				"description": "Use a clean mount namespace for non-root apps without disabling Zygisk modules"
+			}
+		},
+		"mini_settings_language": {
+			"title": "언어 변경"
+		},
+		"mini_settings_theme": {
+			"title": "WebUI 테마 변경",
+			"theme": {
+				"dark": "다크 테마",
+				"light": "라이트 테마",
+				"amoled": "AMOLED 테마",
+				"system_based": "시스템 기반 테마"
+			}
+		}
+	},
+	"globals": {
+		"unknown": "알 수 없음"
+	}
 }

@@ -1,122 +1,133 @@
 {
-  "langName": "Polish (Polski)",
-  "pages": {
-    "home": {
-      "title": "Strona Główna",
-      "unknown": "Nieznany",
-      "androidVersion": "Wersja Androida",
-      "linuxKernelVersion": "Wersje jądra Linux",
-      "status": {
-        "notWorking": "Nie działa",
-        "ok": "Działa",
-        "partially": "Działa częściowo"
-      },
-      "info": {
-        "version": "Wersja",
-        "root": "Implementacja Roota",
-        "zygote": {
-          "injected": "Wstrzyknięta",
-          "notInjected": "Nie wstrzyknięta",
-          "unknown": "Nieznany"
-        }
-      },
-      "stealth": {
-        "title": "Ukrywanie i diagnostyka",
-        "initTracerPid": "init TracerPid",
-        "anonymousMemory": "Pamięć anonimowa",
-        "cleanAppMounts": "Czyste montowania aplikacji",
-        "zygoteNext": "zygote_next",
-        "randomizedSockets": "Losowe gniazda",
-        "status": {
-          "detached": "Odłączono",
-          "tracing": "Śledzenie",
-          "active": "Aktywne",
-          "off": "Wyłączone",
-          "rebootRequired": "Wymagany restart",
-          "cleaned": "Wyczyszczono",
-          "exposed": "Widoczne",
-          "notPresent": "Brak"
-        }
-      }
-    },
-    "actions": {
-      "title": "Akcje",
-      "monitor": {
-        "title": "Monitor",
-        "status": {
-          "tracing": "Śledzenie",
-          "stopping": "Zatrzymywanie",
-          "stopped": "Zatrzymano",
-          "exiting": "Kończenie",
-          "unknown": "Nieznany",
-          "autoDetached": "Automatycznie odłączono"
-        },
-        "button": {
-          "start": "Start",
-          "stop": "Stop",
-          "pause": "Pauza"
-        }
-      }
-    },
-    "modules": {
-      "title": "Moduły",
-      "notAvaliable": "Brak modułów używających Zygisk.",
-      "arch": "Architektura: "
-    },
-    "settings": {
-      "title": "Ustawienia",
-      "language": {
-        "title": "Zmień język",
-        "description": "Zmień język WebUI na wybrany."
-      },
-      "fullscreen": {
-        "title": "Wyłącz tryb pełnoekranowy w WebUI",
-        "description": "Ta opcja sprawi, że WebUI nie będzie wypełniać całego ekranu."
-      },
-      "theme": {
-        "title": "Zmień motyw WebUI",
-        "description": "Wybierz motyw systemowy dla bieżącego WebUI"
-      },
-      "font": {
-        "title": "Włącz czcionkę systemową",
-        "description": "Ta opcja włączy czcionkę systemową w bieżącym WebUI. UWAGA: Może być nie kompatybilna z FlipFont"
-      },
-      "moduleDevelopers": "Autorzy modułu",
-      "WebUIDevelopers": "Autorzy WebUI",
-      "orginalDevelopers": "Oryginalni autorzy modułu",
-      "moduleLicense": "Licencja modułu",
-      "WebUILicense": "Licencja WebUI",
-      "anonymousMemory": {
-        "title": "Anonymous memory",
-        "description": "Load ReZygisk and modules into anonymous memory to hide file paths in maps. Reboot to apply."
-      },
-      "cleanZygoteNext": {
-        "title": "Clean zygote_next mounts (Android 17+)",
-        "description": "Isolate /system/bin/zygote_next mount namespace and detach /adb mounts. Reboot to apply."
-      },
-      "autoDetachInit": {
-        "title": "Auto-detach from init",
-        "description": "Detach ptrace from PID 1 once zygote injection completes (takes effect on reboot)"
-      },
-      "cleanAppMounts": {
-        "title": "Clean mounts for all apps",
-        "description": "Use a clean mount namespace for non-root apps without disabling Zygisk modules"
-      }
-    },
-    "mini_settings_language": {
-      "title": "Zmień język"
-    },
-    "mini_settings_theme": {
-      "title": "Zmień motyw WebUI",
-      "theme": {
-        "dark": "Ciemny motyw",
-        "light": "Jasny motyw",
-        "amoled": "Motyw AMOLED",
-        "system_based": "Motyw oparty na systemie"
-      }
-    }
-  },
-  "globals": {
-    "unknown": "Nieznane"
-  }
+	"langName": "Polish (Polski)",
+	"pages": {
+		"home": {
+			"title": "Strona Główna",
+			"unknown": "Nieznany",
+			"androidVersion": "Wersja Androida",
+			"linuxKernelVersion": "Wersje jądra Linux",
+			"status": {
+				"notWorking": "Nie działa",
+				"ok": "Działa",
+				"partially": "Działa częściowo"
+			},
+			"info": {
+				"version": "Wersja",
+				"root": "Implementacja Roota",
+				"zygote": {
+					"injected": "Wstrzyknięta",
+					"notInjected": "Nie wstrzyknięta",
+					"unknown": "Nieznany"
+				}
+			},
+			"stealth": {
+				"title": "Ukrywanie i diagnostyka",
+				"initTracerPid": "init TracerPid",
+				"anonymousMemory": "Pamięć anonimowa",
+				"cleanAppMounts": "Czyste montowania aplikacji",
+				"zygoteNext": "zygote_next",
+				"randomizedSockets": "Losowe gniazda",
+				"status": {
+					"detached": "Odłączono",
+					"tracing": "Śledzenie",
+					"active": "Aktywne",
+					"off": "Wyłączone",
+					"rebootRequired": "Wymagany restart",
+					"cleaned": "Wyczyszczono",
+					"exposed": "Widoczne",
+					"notPresent": "Brak"
+				}
+			},
+			"duckCleaner": {
+				"title": "Duck Detector Cleaner",
+				"description": "Enables all stealth toggles and wipes known root-detection artifacts, then rebuilds a clean mount view. Reboot for full effect.",
+				"button": "Remove Duck Detections",
+				"working": "Clearing detections...",
+				"done": "Detections cleared. Reboot for full effect.",
+				"artifactsSuffix": " artifact(s) removed",
+				"error": "Could not clear everything. Root access may be required.",
+				"toastDone": "Duck detections cleared",
+				"toastError": "Duck cleaner failed"
+			}
+		},
+		"actions": {
+			"title": "Akcje",
+			"monitor": {
+				"title": "Monitor",
+				"status": {
+					"tracing": "Śledzenie",
+					"stopping": "Zatrzymywanie",
+					"stopped": "Zatrzymano",
+					"exiting": "Kończenie",
+					"unknown": "Nieznany",
+					"autoDetached": "Automatycznie odłączono"
+				},
+				"button": {
+					"start": "Start",
+					"stop": "Stop",
+					"pause": "Pauza"
+				}
+			}
+		},
+		"modules": {
+			"title": "Moduły",
+			"notAvaliable": "Brak modułów używających Zygisk.",
+			"arch": "Architektura: "
+		},
+		"settings": {
+			"title": "Ustawienia",
+			"language": {
+				"title": "Zmień język",
+				"description": "Zmień język WebUI na wybrany."
+			},
+			"fullscreen": {
+				"title": "Wyłącz tryb pełnoekranowy w WebUI",
+				"description": "Ta opcja sprawi, że WebUI nie będzie wypełniać całego ekranu."
+			},
+			"theme": {
+				"title": "Zmień motyw WebUI",
+				"description": "Wybierz motyw systemowy dla bieżącego WebUI"
+			},
+			"font": {
+				"title": "Włącz czcionkę systemową",
+				"description": "Ta opcja włączy czcionkę systemową w bieżącym WebUI. UWAGA: Może być nie kompatybilna z FlipFont"
+			},
+			"moduleDevelopers": "Autorzy modułu",
+			"WebUIDevelopers": "Autorzy WebUI",
+			"orginalDevelopers": "Oryginalni autorzy modułu",
+			"moduleLicense": "Licencja modułu",
+			"WebUILicense": "Licencja WebUI",
+			"anonymousMemory": {
+				"title": "Anonymous memory",
+				"description": "Load ReZygisk and modules into anonymous memory to hide file paths in maps. Reboot to apply."
+			},
+			"cleanZygoteNext": {
+				"title": "Clean zygote_next mounts (Android 17+)",
+				"description": "Isolate /system/bin/zygote_next mount namespace and detach /adb mounts. Reboot to apply."
+			},
+			"autoDetachInit": {
+				"title": "Auto-detach from init",
+				"description": "Detach ptrace from PID 1 once zygote injection completes (takes effect on reboot)"
+			},
+			"cleanAppMounts": {
+				"title": "Clean mounts for all apps",
+				"description": "Use a clean mount namespace for non-root apps without disabling Zygisk modules"
+			}
+		},
+		"mini_settings_language": {
+			"title": "Zmień język"
+		},
+		"mini_settings_theme": {
+			"title": "Zmień motyw WebUI",
+			"theme": {
+				"dark": "Ciemny motyw",
+				"light": "Jasny motyw",
+				"amoled": "Motyw AMOLED",
+				"system_based": "Motyw oparty na systemie"
+			}
+		}
+	},
+	"globals": {
+		"unknown": "Nieznane"
+	}
 }

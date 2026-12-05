@@ -1,121 +1,132 @@
 {
-  "langName": "Español (Argentina)",
-  "pages": {
-    "home": {
-      "title": "Inicio",
-      "unknown": "Desconocido",
-      "androidVersion": "Versión de Android",
-      "linuxKernelVersion": "Versión del Kernel",
-      "status": {
-        "notWorking": "No funcionando",
-        "ok": "Funcionando",
-        "partially": "Funcionando parcialmente"
-      },
-      "info": {
-        "version": "Versión",
-        "root": "Implementación de root",
-        "zygote": {
-          "injected": "Inyectado",
-          "notInjected": "No inyectado",
-          "unknown": "Desconocido"
-        }
-      },
-      "stealth": {
-        "title": "Sigilo y Diagnóstico",
-        "initTracerPid": "init TracerPid",
-        "anonymousMemory": "Memoria anónima",
-        "cleanAppMounts": "Montajes limpios de apps",
-        "zygoteNext": "zygote_next",
-        "randomizedSockets": "Sockets aleatorios",
-        "status": {
-          "detached": "Desacoplado",
-          "tracing": "Rastreando",
-          "active": "Activo",
-          "off": "Desactivado",
-          "rebootRequired": "Reinicio requerido",
-          "cleaned": "Limpio",
-          "exposed": "Expuesto",
-          "notPresent": "No presente"
-        }
-      }
-    },
-    "actions": {
-      "title": "Acciones",
-      "monitor": {
-        "title": "Monitor",
-        "status": {
-          "tracing": "Trazando",
-          "stopping": "Deteniendo",
-          "stopped": "Detenido",
-          "exiting": "Saliendo",
-          "unknown": "Desconocido",
-          "autoDetached": "Desacoplado automáticamente"
-        },
-        "button": {
-          "pause": "Pausar",
-          "stop": "Detener",
-          "start": "Iniciar"
-        }
-      }
-    },
-    "modules": {
-      "title": "Módulos",
-      "notAvaliable": "No hay módulos que usen Zygisk aquí.",
-      "arch": "Arquitectura: "
-    },
-    "settings": {
-      "title": "Ajustes",
-      "language": {
-        "title": "Cambiar idioma",
-        "description": "Cambia el idioma del WebUI al seleccionado."
-      },
-      "fullscreen": {
-        "title": "Desactivar el modo de pantalla completa en el WebUI",
-        "description": "Esta opción evitará que el WebUI ocupe toda la pantalla."
-      },
-      "theme": {
-        "title": "Cambiar el tema del WebUI",
-        "description": "Elige el tema del sistema para el WebUI actual."
-      },
-      "font": {
-        "title": "Activar fuente del sistema",
-        "description": "Esta opción habilitará la fuente del sistema en el WebUI actual. NOTA: Puede no ser compatible con FlipFont"
-      },
-      "moduleDevelopers": "Desarrollador(es) del módulo",
-      "WebUIDevelopers": "Desarrollador(es) del WebUI",
-      "orginalDevelopers": "Desarrollador(es) del Modulo Original",
-      "moduleLicense": "Licencia del Modulo",
-      "anonymousMemory": {
-        "title": "Anonymous memory",
-        "description": "Load ReZygisk and modules into anonymous memory to hide file paths in maps. Reboot to apply."
-      },
-      "cleanZygoteNext": {
-        "title": "Clean zygote_next mounts (Android 17+)",
-        "description": "Isolate /system/bin/zygote_next mount namespace and detach /adb mounts. Reboot to apply."
-      },
-      "autoDetachInit": {
-        "title": "Auto-detach from init",
-        "description": "Detach ptrace from PID 1 once zygote injection completes (takes effect on reboot)"
-      },
-      "cleanAppMounts": {
-        "title": "Clean mounts for all apps",
-        "description": "Use a clean mount namespace for non-root apps without disabling Zygisk modules"
-      }
-    },
-    "mini_settings_language": {
-      "title": "Cambiar idioma"
-    },
-    "mini_settings_theme": {
-      "title": "Cambiar tema del WebUI",
-      "theme": {
-        "dark": "Modo Oscuro",
-        "light": "Modo Claro",
-        "amoled": "Modo AMOLED",
-        "system_based": "Tema basado en el sistema"
-      }
-    }
-  },
-  "globals": {
-    "unknown": "Desconocido"
-  }
+	"langName": "Español (Argentina)",
+	"pages": {
+		"home": {
+			"title": "Inicio",
+			"unknown": "Desconocido",
+			"androidVersion": "Versión de Android",
+			"linuxKernelVersion": "Versión del Kernel",
+			"status": {
+				"notWorking": "No funcionando",
+				"ok": "Funcionando",
+				"partially": "Funcionando parcialmente"
+			},
+			"info": {
+				"version": "Versión",
+				"root": "Implementación de root",
+				"zygote": {
+					"injected": "Inyectado",
+					"notInjected": "No inyectado",
+					"unknown": "Desconocido"
+				}
+			},
+			"stealth": {
+				"title": "Sigilo y Diagnóstico",
+				"initTracerPid": "init TracerPid",
+				"anonymousMemory": "Memoria anónima",
+				"cleanAppMounts": "Montajes limpios de apps",
+				"zygoteNext": "zygote_next",
+				"randomizedSockets": "Sockets aleatorios",
+				"status": {
+					"detached": "Desacoplado",
+					"tracing": "Rastreando",
+					"active": "Activo",
+					"off": "Desactivado",
+					"rebootRequired": "Reinicio requerido",
+					"cleaned": "Limpio",
+					"exposed": "Expuesto",
+					"notPresent": "No presente"
+				}
+			},
+			"duckCleaner": {
+				"title": "Duck Detector Cleaner",
+				"description": "Enables all stealth toggles and wipes known root-detection artifacts, then rebuilds a clean mount view. Reboot for full effect.",
+				"button": "Remove Duck Detections",
+				"working": "Clearing detections...",
+				"done": "Detections cleared. Reboot for full effect.",
+				"artifactsSuffix": " artifact(s) removed",
+				"error": "Could not clear everything. Root access may be required.",
+				"toastDone": "Duck detections cleared",
+				"toastError": "Duck cleaner failed"
+			}
+		},
+		"actions": {
+			"title": "Acciones",
+			"monitor": {
+				"title": "Monitor",
+				"status": {
+					"tracing": "Trazando",
+					"stopping": "Deteniendo",
+					"stopped": "Detenido",
+					"exiting": "Saliendo",
+					"unknown": "Desconocido",
+					"autoDetached": "Desacoplado automáticamente"
+				},
+				"button": {
+					"pause": "Pausar",
+					"stop": "Detener",
+					"start": "Iniciar"
+				}
+			}
+		},
+		"modules": {
+			"title": "Módulos",
+			"notAvaliable": "No hay módulos que usen Zygisk aquí.",
+			"arch": "Arquitectura: "
+		},
+		"settings": {
+			"title": "Ajustes",
+			"language": {
+				"title": "Cambiar idioma",
+				"description": "Cambia el idioma del WebUI al seleccionado."
+			},
+			"fullscreen": {
+				"title": "Desactivar el modo de pantalla completa en el WebUI",
+				"description": "Esta opción evitará que el WebUI ocupe toda la pantalla."
+			},
+			"theme": {
+				"title": "Cambiar el tema del WebUI",
+				"description": "Elige el tema del sistema para el WebUI actual."
+			},
+			"font": {
+				"title": "Activar fuente del sistema",
+				"description": "Esta opción habilitará la fuente del sistema en el WebUI actual. NOTA: Puede no ser compatible con FlipFont"
+			},
+			"moduleDevelopers": "Desarrollador(es) del módulo",
+			"WebUIDevelopers": "Desarrollador(es) del WebUI",
+			"orginalDevelopers": "Desarrollador(es) del Modulo Original",
+			"moduleLicense": "Licencia del Modulo",
+			"anonymousMemory": {
+				"title": "Anonymous memory",
+				"description": "Load ReZygisk and modules into anonymous memory to hide file paths in maps. Reboot to apply."
+			},
+			"cleanZygoteNext": {
+				"title": "Clean zygote_next mounts (Android 17+)",
+				"description": "Isolate /system/bin/zygote_next mount namespace and detach /adb mounts. Reboot to apply."
+			},
+			"autoDetachInit": {
+				"title": "Auto-detach from init",
+				"description": "Detach ptrace from PID 1 once zygote injection completes (takes effect on reboot)"
+			},
+			"cleanAppMounts": {
+				"title": "Clean mounts for all apps",
+				"description": "Use a clean mount namespace for non-root apps without disabling Zygisk modules"
+			}
+		},
+		"mini_settings_language": {
+			"title": "Cambiar idioma"
+		},
+		"mini_settings_theme": {
+			"title": "Cambiar tema del WebUI",
+			"theme": {
+				"dark": "Modo Oscuro",
+				"light": "Modo Claro",
+				"amoled": "Modo AMOLED",
+				"system_based": "Tema basado en el sistema"
+			}
+		}
+	},
+	"globals": {
+		"unknown": "Desconocido"
+	}
 }

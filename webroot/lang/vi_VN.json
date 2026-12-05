@@ -1,121 +1,132 @@
 {
-  "langName": "Tiếng Việt",
-  "pages": {
-    "home": {
-      "title": "Trang Chủ",
-      "unknown": "Không xác định",
-      "androidVersion": "Phiên bản Android",
-      "linuxKernelVersion": "Phiên bản hạt nhân Linux",
-      "status": {
-        "notWorking": "Không hoạt động",
-        "ok": "Đang hoạt động",
-        "partially": "Đang hoạt động một phần"
-      },
-      "info": {
-        "version": "Phiên bản",
-        "root": "Hệ thống root",
-        "zygote": {
-          "injected": "Đã can thiệp",
-          "notInjected": "Chưa can thiệp",
-          "unknown": "Không xác định"
-        }
-      },
-      "stealth": {
-        "title": "Ẩn danh & Chẩn đoán",
-        "initTracerPid": "init TracerPid",
-        "anonymousMemory": "Bộ nhớ ẩn danh",
-        "cleanAppMounts": "Dọn gắn kết ứng dụng",
-        "zygoteNext": "zygote_next",
-        "randomizedSockets": "Socket ngẫu nhiên",
-        "status": {
-          "detached": "Đã tách",
-          "tracing": "Đang theo dõi",
-          "active": "Hoạt động",
-          "off": "Tắt",
-          "rebootRequired": "Cần khởi động lại",
-          "cleaned": "Đã dọn",
-          "exposed": "Bị lộ",
-          "notPresent": "Không có"
-        }
-      }
-    },
-    "actions": {
-      "title": "Trình điều khiển",
-      "monitor": {
-        "title": "Trình theo dõi",
-        "status": {
-          "tracing": "Đang chạy",
-          "stopping": "Đang Dừng",
-          "stopped": "Đã Dừng",
-          "exiting": "Đã Thoát",
-          "unknown": "Không Xác Định",
-          "autoDetached": "Tự động tách"
-        },
-        "button": {
-          "start": "Chạy",
-          "stop": "Dừng",
-          "pause": "Tạm Dừng"
-        }
-      }
-    },
-    "modules": {
-      "title": "Mô Đun",
-      "notAvaliable": "Không có mô-đun nào sử dụng Zygisk ở đây!",
-      "arch": "Kiến trúc: "
-    },
-    "settings": {
-      "title": "Cài đặt",
-      "language": {
-        "title": "Thay đổi ngôn ngữ",
-        "description": "Thay đổi sang ngôn ngữ mới"
-      },
-      "fullscreen": {
-        "title": "Vô hiệu hóa chế độ toàn màn hình trên WebUI",
-        "description": "Tùy chọn này sẽ khiến cho WebUI không còn ở toàn màn hình."
-      },
-      "theme": {
-        "title": "Giao diện WebUI",
-        "description": "Chọn giao diện cho WebUI hiện tại của bạn"
-      },
-      "font": {
-        "title": "Sử dụng phông chữ hệ thống",
-        "description": "Tuỳ chọn này sẽ cho phép người dùng sử dụng phông chữ của hệ thống. LƯU Ý: Có thể sẽ không tương thích với FlipFont"
-      },
-      "moduleDevelopers": "Những nhà phát triển mô-đun",
-      "WebUIDevelopers": "Những nhà phát triển WebUI",
-      "orginalDevelopers": "Những nhà phát triển mô-đun gốc",
-      "moduleLicense": "Giấy phép bản quyền mô-đun",
-      "anonymousMemory": {
-        "title": "Anonymous memory",
-        "description": "Load ReZygisk and modules into anonymous memory to hide file paths in maps. Reboot to apply."
-      },
-      "cleanZygoteNext": {
-        "title": "Clean zygote_next mounts (Android 17+)",
-        "description": "Isolate /system/bin/zygote_next mount namespace and detach /adb mounts. Reboot to apply."
-      },
-      "autoDetachInit": {
-        "title": "Auto-detach from init",
-        "description": "Detach ptrace from PID 1 once zygote injection completes (takes effect on reboot)"
-      },
-      "cleanAppMounts": {
-        "title": "Clean mounts for all apps",
-        "description": "Use a clean mount namespace for non-root apps without disabling Zygisk modules"
-      }
-    },
-    "mini_settings_language": {
-      "title": "Thay đổi ngôn ngữ"
-    },
-    "mini_settings_theme": {
-      "title": "Thay đổi giao diện WebUI",
-      "theme": {
-        "dark": "Giao diện tối",
-        "light": "Giao diện sáng",
-        "amoled": "Giao diện Amoled",
-        "system_based": "Tự động theo hệ thống"
-      }
-    }
-  },
-  "globals": {
-    "unknown": "Không xác định"
-  }
+	"langName": "Tiếng Việt",
+	"pages": {
+		"home": {
+			"title": "Trang Chủ",
+			"unknown": "Không xác định",
+			"androidVersion": "Phiên bản Android",
+			"linuxKernelVersion": "Phiên bản hạt nhân Linux",
+			"status": {
+				"notWorking": "Không hoạt động",
+				"ok": "Đang hoạt động",
+				"partially": "Đang hoạt động một phần"
+			},
+			"info": {
+				"version": "Phiên bản",
+				"root": "Hệ thống root",
+				"zygote": {
+					"injected": "Đã can thiệp",
+					"notInjected": "Chưa can thiệp",
+					"unknown": "Không xác định"
+				}
+			},
+			"stealth": {
+				"title": "Ẩn danh & Chẩn đoán",
+				"initTracerPid": "init TracerPid",
+				"anonymousMemory": "Bộ nhớ ẩn danh",
+				"cleanAppMounts": "Dọn gắn kết ứng dụng",
+				"zygoteNext": "zygote_next",
+				"randomizedSockets": "Socket ngẫu nhiên",
+				"status": {
+					"detached": "Đã tách",
+					"tracing": "Đang theo dõi",
+					"active": "Hoạt động",
+					"off": "Tắt",
+					"rebootRequired": "Cần khởi động lại",
+					"cleaned": "Đã dọn",
+					"exposed": "Bị lộ",
+					"notPresent": "Không có"
+				}
+			},
+			"duckCleaner": {
+				"title": "Duck Detector Cleaner",
+				"description": "Enables all stealth toggles and wipes known root-detection artifacts, then rebuilds a clean mount view. Reboot for full effect.",
+				"button": "Remove Duck Detections",
+				"working": "Clearing detections...",
+				"done": "Detections cleared. Reboot for full effect.",
+				"artifactsSuffix": " artifact(s) removed",
+				"error": "Could not clear everything. Root access may be required.",
+				"toastDone": "Duck detections cleared",
+				"toastError": "Duck cleaner failed"
+			}
+		},
+		"actions": {
+			"title": "Trình điều khiển",
+			"monitor": {
+				"title": "Trình theo dõi",
+				"status": {
+					"tracing": "Đang chạy",
+					"stopping": "Đang Dừng",
+					"stopped": "Đã Dừng",
+					"exiting": "Đã Thoát",
+					"unknown": "Không Xác Định",
+					"autoDetached": "Tự động tách"
+				},
+				"button": {
+					"start": "Chạy",
+					"stop": "Dừng",
+					"pause": "Tạm Dừng"
+				}
+			}
+		},
+		"modules": {
+			"title": "Mô Đun",
+			"notAvaliable": "Không có mô-đun nào sử dụng Zygisk ở đây!",
+			"arch": "Kiến trúc: "
+		},
+		"settings": {
+			"title": "Cài đặt",
+			"language": {
+				"title": "Thay đổi ngôn ngữ",
+				"description": "Thay đổi sang ngôn ngữ mới"
+			},
+			"fullscreen": {
+				"title": "Vô hiệu hóa chế độ toàn màn hình trên WebUI",
+				"description": "Tùy chọn này sẽ khiến cho WebUI không còn ở toàn màn hình."
+			},
+			"theme": {
+				"title": "Giao diện WebUI",
+				"description": "Chọn giao diện cho WebUI hiện tại của bạn"
+			},
+			"font": {
+				"title": "Sử dụng phông chữ hệ thống",
+				"description": "Tuỳ chọn này sẽ cho phép người dùng sử dụng phông chữ của hệ thống. LƯU Ý: Có thể sẽ không tương thích với FlipFont"
+			},
+			"moduleDevelopers": "Những nhà phát triển mô-đun",
+			"WebUIDevelopers": "Những nhà phát triển WebUI",
+			"orginalDevelopers": "Những nhà phát triển mô-đun gốc",
+			"moduleLicense": "Giấy phép bản quyền mô-đun",
+			"anonymousMemory": {
+				"title": "Anonymous memory",
+				"description": "Load ReZygisk and modules into anonymous memory to hide file paths in maps. Reboot to apply."
+			},
+			"cleanZygoteNext": {
+				"title": "Clean zygote_next mounts (Android 17+)",
+				"description": "Isolate /system/bin/zygote_next mount namespace and detach /adb mounts. Reboot to apply."
+			},
+			"autoDetachInit": {
+				"title": "Auto-detach from init",
+				"description": "Detach ptrace from PID 1 once zygote injection completes (takes effect on reboot)"
+			},
+			"cleanAppMounts": {
+				"title": "Clean mounts for all apps",
+				"description": "Use a clean mount namespace for non-root apps without disabling Zygisk modules"
+			}
+		},
+		"mini_settings_language": {
+			"title": "Thay đổi ngôn ngữ"
+		},
+		"mini_settings_theme": {
+			"title": "Thay đổi giao diện WebUI",
+			"theme": {
+				"dark": "Giao diện tối",
+				"light": "Giao diện sáng",
+				"amoled": "Giao diện Amoled",
+				"system_based": "Tự động theo hệ thống"
+			}
+		}
+	},
+	"globals": {
+		"unknown": "Không xác định"
+	}
 }

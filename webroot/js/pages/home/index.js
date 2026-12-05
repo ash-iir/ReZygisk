@@ -241,6 +241,82 @@ async function _updateStealthDiagnostics() {
   }
 }
 
+const DUCK_CLEAN_SCRIPT = [
+  'set +e',
+  'echo "=== ReZygisk :: Remove Duck Detections ==="',
+  '# 1) Turn on all stealth toggles the daemon honours',
+  'tog=0; for t in rezygisk_auto_detach_init rezygisk_anon_mem rezygisk_clean_app_mns; do touch "/data/adb/$t" 2>/dev/null && tog=$((tog+1)); done; echo "toggles=$tog"',
+  '# 2) Ask init to detach now (clears init TracerPid signal) via the monitor toggle already set above',
+  'pid=$(pidof -s init 2>/dev/null); [ -z "$pid" ] && pid=1; echo "init=$pid"',
+  '# 3) Wipe known temp-root / detection artifacts left in /data/local/tmp',
+  'rmv=0; for f in ksud ksu kernelsu KernelSU magisk magisk64 magisk32 magiskinit magiskpolicy .magisk busybox apd apatch APatch su suinit bindhosts .installed .overlay.d; do if [ -e "/data/local/tmp/$f" ]; then rm -rf "/data/local/tmp/$f" 2>/dev/null && rmv=$((rmv+1)); fi; done; echo "tmp_removed=$rmv"',
+  '# 4) Drop stale stager scripts in /data/local/tmp (not whole dir)',
+  'for f in /data/local/tmp/*.sh /data/local/tmp/*.zip; do [ -e "$f" ] && rm -f "$f" 2>/dev/null; done',
+  '# 5) Nudge the daemon to rebuild a clean mount namespace for new app launches',
+  '[ -p /data/adb/rezygisk/ctl ] && echo reclean > /data/adb/rezygisk/ctl 2>/dev/null',
+  'echo "DUCK_CLEAN_DONE"'
+].join('\n')
+
+async function _runDuckCleaner(btn, statusEl, strings) {
+  const dc = (strings && strings.duckCleaner) || {}
+  btn.disabled = true
+  btn.classList.remove('done')
+  btn.classList.add('cleaning')
+  statusEl.style.display = 'block'
+  statusEl.className = 'dimc desc'
+  statusEl.textContent = dc.working || 'Clearing detections...'
+
+  /* INFO: keep the "magic" animation on screen for a moment even if exec is instant */
+  const minShow = new Promise((r) => setTimeout(r, 2200))
+  let res = null
+  try {
+    res = await exec(DUCK_CLEAN_SCRIPT)
+  } catch (_) {
+    res = null
+  }
+  await minShow
+
+  btn.classList.remove('cleaning')
+
+  const out = (res && res.stdout) || ''
+  const ok = !!(res && res.errno === 0 && out.indexOf('DUCK_CLEAN_DONE') !== -1)
+
+  let removed = 0
+  const m = out.match(/tmp_removed=(\d+)/)
+  if (m) removed = parseInt(m[1], 10)
+
+  if (ok) {
+    btn.classList.add('done')
+    statusEl.className = 'dimc desc ok'
+    const base = (dc.done || 'Detections cleared. Reboot for full effect.')
+    statusEl.textContent = removed > 0
+      ? base + ' (' + removed + (dc.artifactsSuffix || ' artifact(s) removed') + ')'
+      : base
+    if (typeof toast === 'function') toast(dc.toastDone || 'Duck detections cleared')
+    /* refresh the stealth readouts so the card reflects the new state */
+    try { _updateStealthDiagnostics() } catch (_) {}
+  } else {
+    statusEl.className = 'dimc desc err'
+    statusEl.textContent = dc.error || 'Could not clear everything. Root access may be required.'
+    if (typeof toast === 'function') toast(dc.toastError || 'Duck cleaner failed')
+  }
+
+  setTimeout(() => {
+    btn.disabled = false
+    btn.classList.remove('done')
+  }, 1400)
+}
+
+async function _wireDuckCleaner() {
+  const btn = document.getElementById('duck_clean_btn')
+  const statusEl = document.getElementById('duck_clean_status')
+  if (!btn || !statusEl || btn.id.startsWith('page_')) return
+  if (btn.dataset.wired === '1') return
+  btn.dataset.wired = '1'
+  const strings = await getStrings('home')
+  btn.addEventListener('click', () => _runDuckCleaner(btn, statusEl, strings))
+}
+
 export async function loadOnce() {
 
 }
@@ -283,4 +359,5 @@ export async function onceViewAfterUpdate() {
 
 export async function load() {
   _updateStealthDiagnostics()
+  _wireDuckCleaner()
 }

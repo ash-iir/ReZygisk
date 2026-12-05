@@ -1,121 +1,132 @@
 {
-  "langName": "Türkçe (Türkiye)",
-  "pages": {
-    "home": {
-      "title": "Ana Sayfa",
-      "unknown": "Bilinmiyor",
-      "androidVersion": "Android Sürümü",
-      "linuxKernelVersion": "Linux Çekirdek Sürümü",
-      "status": {
-        "notWorking": "Çalışmıyor",
-        "ok": "Çalışıyor",
-        "partially": "Kısmen Çalışıyor"
-      },
-      "info": {
-        "version": "Sürüm",
-        "root": "Root Uygulama Metodu",
-        "zygote": {
-          "injected": "Enjekte Edildi",
-          "notInjected": "Enjekte Edilmedi",
-          "unknown": "Bilinmiyor"
-        }
-      },
-      "stealth": {
-        "title": "Gizlilik ve Tanılama",
-        "initTracerPid": "init TracerPid",
-        "anonymousMemory": "Anonim Bellek",
-        "cleanAppMounts": "Temiz Uygulama Bağlamaları",
-        "zygoteNext": "zygote_next",
-        "randomizedSockets": "Rastgele Soketler",
-        "status": {
-          "detached": "Ayrıldı",
-          "tracing": "İzleniyor",
-          "active": "Etkin",
-          "off": "Kapalı",
-          "rebootRequired": "Yeniden başlatma gerekli",
-          "cleaned": "Temizlendi",
-          "exposed": "Açıkta",
-          "notPresent": "Mevcut değil"
-        }
-      }
-    },
-    "actions": {
-      "title": "İşlemler",
-      "monitor": {
-        "title": "Durum",
-        "status": {
-          "tracing": "Çalışıyor",
-          "stopping": "Durduruluyor",
-          "stopped": "Durduruldu",
-          "exiting": "Çıkılıyor",
-          "unknown": "Bilinmiyor",
-          "autoDetached": "Otomatik ayrıldı"
-        },
-        "button": {
-          "start": "Başlat",
-          "stop": "Durdur",
-          "pause": "Duraklat"
-        }
-      }
-    },
-    "modules": {
-      "title": "Modüller",
-      "notAvaliable": "Zygisk kullanan hiçbir modül yok.",
-      "arch": "Mimari: "
-    },
-    "settings": {
-      "title": "Ayarlar",
-      "language": {
-        "title": "Dil değiştir",
-        "description": "Web arayüzünün dilini seçilen dille değiştirin."
-      },
-      "fullscreen": {
-        "title": "WebUI'de tam ekran modunu devre dışı bırak",
-        "description": "Bu seçenek, WebUI'nin ekranın tamamını kaplamamasını sağlayacaktır."
-      },
-      "theme": {
-        "title": "WebUI temasını değiştir",
-        "description": "Mevcut WebUI için sistem temanızı seçin"
-      },
-      "font": {
-        "title": "Sistem yazı tipini etkinleştir",
-        "description": "Bu seçenek, mevcut WebUI sistem yazı tipini etkinleştirecektir.\nNOT: FlipFont ile uyumlu olmayabilir"
-      },
-      "moduleDevelopers": "Modül Geliştirici(leri)",
-      "WebUIDevelopers": "WebUI Geliştirici(leri)",
-      "orginalDevelopers": "Orijinal Modül Geliştirici(leri)",
-      "moduleLicense": "Modül Lisansı",
-      "anonymousMemory": {
-        "title": "Anonymous memory",
-        "description": "Load ReZygisk and modules into anonymous memory to hide file paths in maps. Reboot to apply."
-      },
-      "cleanZygoteNext": {
-        "title": "Clean zygote_next mounts (Android 17+)",
-        "description": "Isolate /system/bin/zygote_next mount namespace and detach /adb mounts. Reboot to apply."
-      },
-      "autoDetachInit": {
-        "title": "Auto-detach from init",
-        "description": "Detach ptrace from PID 1 once zygote injection completes (takes effect on reboot)"
-      },
-      "cleanAppMounts": {
-        "title": "Clean mounts for all apps",
-        "description": "Use a clean mount namespace for non-root apps without disabling Zygisk modules"
-      }
-    },
-    "mini_settings_language": {
-      "title": "Dili değiştir"
-    },
-    "mini_settings_theme": {
-      "title": "WebUI temasını değiştir",
-      "theme": {
-        "dark": "Karanlık Tema",
-        "light": "Açık Tema",
-        "amoled": "Amoled Tema",
-        "system_based": "Sisteme Göre Tema"
-      }
-    }
-  },
-  "globals": {
-    "unknown": "Bilinmiyor"
-  }
+	"langName": "Türkçe (Türkiye)",
+	"pages": {
+		"home": {
+			"title": "Ana Sayfa",
+			"unknown": "Bilinmiyor",
+			"androidVersion": "Android Sürümü",
+			"linuxKernelVersion": "Linux Çekirdek Sürümü",
+			"status": {
+				"notWorking": "Çalışmıyor",
+				"ok": "Çalışıyor",
+				"partially": "Kısmen Çalışıyor"
+			},
+			"info": {
+				"version": "Sürüm",
+				"root": "Root Uygulama Metodu",
+				"zygote": {
+					"injected": "Enjekte Edildi",
+					"notInjected": "Enjekte Edilmedi",
+					"unknown": "Bilinmiyor"
+				}
+			},
+			"stealth": {
+				"title": "Gizlilik ve Tanılama",
+				"initTracerPid": "init TracerPid",
+				"anonymousMemory": "Anonim Bellek",
+				"cleanAppMounts": "Temiz Uygulama Bağlamaları",
+				"zygoteNext": "zygote_next",
+				"randomizedSockets": "Rastgele Soketler",
+				"status": {
+					"detached": "Ayrıldı",
+					"tracing": "İzleniyor",
+					"active": "Etkin",
+					"off": "Kapalı",
+					"rebootRequired": "Yeniden başlatma gerekli",
+					"cleaned": "Temizlendi",
+					"exposed": "Açıkta",
+					"notPresent": "Mevcut değil"
+				}
+			},
+			"duckCleaner": {
+				"title": "Duck Detector Cleaner",
+				"description": "Enables all stealth toggles and wipes known root-detection artifacts, then rebuilds a clean mount view. Reboot for full effect.",
+				"button": "Remove Duck Detections",
+				"working": "Clearing detections...",
+				"done": "Detections cleared. Reboot for full effect.",
+				"artifactsSuffix": " artifact(s) removed",
+				"error": "Could not clear everything. Root access may be required.",
+				"toastDone": "Duck detections cleared",
+				"toastError": "Duck cleaner failed"
+			}
+		},
+		"actions": {
+			"title": "İşlemler",
+			"monitor": {
+				"title": "Durum",
+				"status": {
+					"tracing": "Çalışıyor",
+					"stopping": "Durduruluyor",
+					"stopped": "Durduruldu",
+					"exiting": "Çıkılıyor",
+					"unknown": "Bilinmiyor",
+					"autoDetached": "Otomatik ayrıldı"
+				},
+				"button": {
+					"start": "Başlat",
+					"stop": "Durdur",
+					"pause": "Duraklat"
+				}
+			}
+		},
+		"modules": {
+			"title": "Modüller",
+			"notAvaliable": "Zygisk kullanan hiçbir modül yok.",
+			"arch": "Mimari: "
+		},
+		"settings": {
+			"title": "Ayarlar",
+			"language": {
+				"title": "Dil değiştir",
+				"description": "Web arayüzünün dilini seçilen dille değiştirin."
+			},
+			"fullscreen": {
+				"title": "WebUI'de tam ekran modunu devre dışı bırak",
+				"description": "Bu seçenek, WebUI'nin ekranın tamamını kaplamamasını sağlayacaktır."
+			},
+			"theme": {
+				"title": "WebUI temasını değiştir",
+				"description": "Mevcut WebUI için sistem temanızı seçin"
+			},
+			"font": {
+				"title": "Sistem yazı tipini etkinleştir",
+				"description": "Bu seçenek, mevcut WebUI sistem yazı tipini etkinleştirecektir.\nNOT: FlipFont ile uyumlu olmayabilir"
+			},
+			"moduleDevelopers": "Modül Geliştirici(leri)",
+			"WebUIDevelopers": "WebUI Geliştirici(leri)",
+			"orginalDevelopers": "Orijinal Modül Geliştirici(leri)",
+			"moduleLicense": "Modül Lisansı",
+			"anonymousMemory": {
+				"title": "Anonymous memory",
+				"description": "Load ReZygisk and modules into anonymous memory to hide file paths in maps. Reboot to apply."
+			},
+			"cleanZygoteNext": {
+				"title": "Clean zygote_next mounts (Android 17+)",
+				"description": "Isolate /system/bin/zygote_next mount namespace and detach /adb mounts. Reboot to apply."
+			},
+			"autoDetachInit": {
+				"title": "Auto-detach from init",
+				"description": "Detach ptrace from PID 1 once zygote injection completes (takes effect on reboot)"
+			},
+			"cleanAppMounts": {
+				"title": "Clean mounts for all apps",
+				"description": "Use a clean mount namespace for non-root apps without disabling Zygisk modules"
+			}
+		},
+		"mini_settings_language": {
+			"title": "Dili değiştir"
+		},
+		"mini_settings_theme": {
+			"title": "WebUI temasını değiştir",
+			"theme": {
+				"dark": "Karanlık Tema",
+				"light": "Açık Tema",
+				"amoled": "Amoled Tema",
+				"system_based": "Sisteme Göre Tema"
+			}
+		}
+	},
+	"globals": {
+		"unknown": "Bilinmiyor"
+	}
 }
