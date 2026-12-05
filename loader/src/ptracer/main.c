@@ -1,6 +1,11 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+/* FIX: kill()/SIGKILL are used below (trace branch) but signal.h was never
+         included; it only compiled by accident via transitive headers. */
+#include <signal.h>
+#include <errno.h>
+#include <limits.h>
 
 #include "daemon.h"
 #include "monitor.h"
@@ -25,8 +30,20 @@ int main(int argc, char **argv) {
                  so we just delay for Tango Zygote. */
       if (do_restart && !is_tango) rezygiskd_zygote_restart();
 
-      long pid = strtol(argv[2], 0, 0);
-      if (!trace_zygote(pid, is_tango)) {
+      /* FIX: validate the pid before it can reach kill(). An unparsable arg
+               gave pid 0 and kill(0, SIGKILL) kills our whole process group;
+               a negative value kills a group or (pid -1) every process root
+               can signal. Only accept a full, positive, in-range pid > 1. */
+      char *pid_end = NULL;
+      errno = 0;
+      long pid = strtol(argv[2], &pid_end, 0);
+      if (errno != 0 || pid_end == argv[2] || *pid_end != '\0' || pid <= 1 || pid > INT_MAX) {
+        printf("[ReZygisk]: invalid pid: %s\n", argv[2]);
+
+        return 1;
+      }
+
+      if (!trace_zygote((int)pid, is_tango)) {
         kill(pid, SIGKILL);
 
         return 1;
@@ -35,7 +52,10 @@ int main(int argc, char **argv) {
       if (do_restart && is_tango) rezygiskd_zygote_restart();
 
       return 0;
-  } else if (argc >= 2 && strcmp(argv[1], "ctl") == 0) {
+  /* FIX: this branch dereferences argv[2], so it must require argc >= 3.
+           With a bare "ctl" the old `argc >= 2` guard read past the end of
+           argv (argv[argc] is NULL -> strcmp() NULL deref). */
+  } else if (argc >= 3 && strcmp(argv[1], "ctl") == 0) {
     enum rezygiskd_command command;
 
     if (strcmp(argv[2], "start") == 0) command = START;
@@ -62,8 +82,19 @@ int main(int argc, char **argv) {
 
     return 0;
   } else if (argc >= 2 && strcmp(argv[1], "info") == 0) {
-    struct rezygisk_info info;
+    /* FIX: rezygiskd_get_info() returns early (daemon unreachable / short
+             read) without setting pid or root_impl, so these were read
+             uninitialized. Zero-init and bail out cleanly when not running. */
+    struct rezygisk_info info = { 0 };
     rezygiskd_get_info(&info);
+
+    if (!info.running) {
+      printf("[ReZygisk]: Failed to get info, is the daemon running?\n");
+
+      free_rezygisk_info(&info);
+
+      return 1;
+    }
 
     printf("Daemon process PID: %d\n", info.pid);
 

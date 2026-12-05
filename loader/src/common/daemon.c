@@ -21,7 +21,8 @@ static void get_daemon_socket_path(char *out, size_t out_size) {
 
   if (!sid_checked) {
     sid_checked = true;
-    FILE *fp = fopen(TMP_PATH "/.sid", "r");
+    /* FIX(injector-audit): "e" = O_CLOEXEC, don't leak the fd across exec. */
+    FILE *fp = fopen(TMP_PATH "/.sid", "re");
     if (fp) {
       if (fgets(cached_sid, sizeof(cached_sid), fp)) {
         size_t len = strcspn(cached_sid, "\r\n");
@@ -161,7 +162,8 @@ void rezygiskd_get_info(struct rezygisk_info *info) {
     return;
   }
 
-  info->modules.modules = (char **)malloc(sizeof(char *) * info->modules.modules_count);
+  /* FIX(injector-audit): calloc() checks count * size for overflow (count comes from the daemon). */
+  info->modules.modules = (char **)calloc(info->modules.modules_count, sizeof(char *));
   if (!info->modules.modules) {
     PLOGE("allocating modules name memory");
 
@@ -280,7 +282,8 @@ bool rezygiskd_read_modules(struct zygisk_modules *modules) {
     return false;
   }
 
-  modules->fds = malloc(len * sizeof(int));
+  /* FIX(injector-audit): calloc() checks len * sizeof(int) for overflow. */
+  modules->fds = calloc(len, sizeof(int));
   if (!modules->fds) {
     PLOGE("allocating modules fd memory");
 

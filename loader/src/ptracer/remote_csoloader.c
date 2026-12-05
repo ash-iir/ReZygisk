@@ -28,6 +28,20 @@
   #define ALIGN_UP(x, a) (((x) + ((a)-1)) & ~((a)-1))
 #endif
 
+/* FIX(ptracer-audit F3): read_loop_offset() returns ssize_t: -1 on error and a
+           short count on EOF. Using it as a bool treated -1 and truncated reads
+           as success (leaving ELF structs partially uninitialized). Require the
+           full length. */
+static bool read_exact(int fd, void *buf, size_t len, off_t offset) {
+  return read_loop_offset(fd, buf, len, offset) == (ssize_t)len;
+}
+
+/* FIX(ptracer-audit F1): raw syscalls return -errno (-4095..-1) on failure, not
+           MAP_FAILED, so `ret == MAP_FAILED` missed e.g. -ENOMEM from mmap. */
+static bool remote_syscall_failed(uintptr_t ret) {
+  return ret == 0 || ret >= (uintptr_t)-4095;
+}
+
 static uintptr_t page_start(uintptr_t addr, size_t page_size) {
   return ALIGN_DOWN(addr, page_size);
 }
@@ -51,7 +65,7 @@ static long remote_mmap_offset_arg(off_t file_offset, size_t page_size) {
 static bool compute_load_layout(int fd, size_t page_size, ElfW(Ehdr) *eh,
                                 ElfW(Phdr) **out_phdr, ElfW(Addr) *out_min_vaddr,
                                 size_t *out_map_size) {
-  if (!read_loop_offset(fd, eh, sizeof(*eh), 0)) {
+  if (!read_exact(fd, eh, sizeof(*eh), 0)) {
     LOGE("Failed to read ELF header");
 
     return false;
@@ -59,6 +73,14 @@ static bool compute_load_layout(int fd, size_t page_size, ElfW(Ehdr) *eh,
 
   if (memcmp(eh->e_ident, ELFMAG, SELFMAG) != 0) {
     LOGE("Invalid ELF magic");
+
+    return false;
+  }
+
+  /* FIX(ptracer-audit F4): reject wrong-bitness/empty ELF before trusting phdrs */
+  if (eh->e_ident[EI_CLASS] != LP_SELECT(ELFCLASS32, ELFCLASS64) || eh->e_phnum == 0 ||
+      eh->e_phentsize != sizeof(ElfW(Phdr))) {
+    LOGE("Unexpected ELF class/phdr layout");
 
     return false;
   }
@@ -71,7 +93,7 @@ static bool compute_load_layout(int fd, size_t page_size, ElfW(Ehdr) *eh,
     return false;
   }
 
-  if (!read_loop_offset(fd, phdr, phdr_sz, (off_t)eh->e_phoff)) {
+  if (!read_exact(fd, phdr, phdr_sz, (off_t)eh->e_phoff)) {
     LOGE("Failed to read program headers");
 
     free(phdr);
@@ -215,7 +237,7 @@ static bool elf_load_dyn_info(int fd, const ElfW(Ehdr) *eh, const ElfW(Phdr) *ph
     return false;
   }
 
-  if (!read_loop_offset(fd, dyn, dyn_count * sizeof(ElfW(Dyn)), out->dyn_off)) {
+  if (!read_exact(fd, dyn, dyn_count * sizeof(ElfW(Dyn)), out->dyn_off)) {
     LOGE("Failed to read dynamic entries");
 
     goto cleanup;
@@ -327,7 +349,7 @@ static bool elf_load_dyn_info(int fd, const ElfW(Ehdr) *eh, const ElfW(Phdr) *ph
     goto cleanup;
   }
 
-  if (!read_loop_offset(fd, out->strtab, strsz, out->strtab_off)) {
+  if (!read_exact(fd, out->strtab, strsz, out->strtab_off)) {
     LOGE("Failed to read string table");
 
     free(out->strtab);
@@ -350,7 +372,7 @@ static bool elf_load_dyn_info(int fd, const ElfW(Ehdr) *eh, const ElfW(Phdr) *ph
     if (vaddr_to_offset(phdr, eh->e_phnum, gnu_hash_vaddr, &gnu_hash_off)) {
       uint32_t header[4];
 
-      if (read_loop_offset(fd, header, sizeof(header), gnu_hash_off)) {
+      if (read_exact(fd, header, sizeof(header), gnu_hash_off)) {
         uint32_t nbuckets = header[0];
         uint32_t symoffset = header[1];
         uint32_t bloom_size = header[2];
@@ -365,7 +387,7 @@ static bool elf_load_dyn_info(int fd, const ElfW(Ehdr) *eh, const ElfW(Phdr) *ph
         for (uint32_t b = 0; b < nbuckets; b++) {
           uint32_t bucket_val;
 
-          if (!read_loop_offset(fd, &bucket_val, sizeof(bucket_val), buckets_off + (off_t)(b * 4)))
+          if (!read_exact(fd, &bucket_val, sizeof(bucket_val), buckets_off + (off_t)(b * 4)))
             break;
 
           if (bucket_val > max_bucket) max_bucket = bucket_val;
@@ -377,7 +399,7 @@ static bool elf_load_dyn_info(int fd, const ElfW(Ehdr) *eh, const ElfW(Phdr) *ph
           uint32_t chain_idx = max_bucket - symoffset;
           uint32_t chain_val;
 
-          while (read_loop_offset(fd, &chain_val, sizeof(chain_val), chains_off + (off_t)(chain_idx * 4))) {
+          while (read_exact(fd, &chain_val, sizeof(chain_val), chains_off + (off_t)(chain_idx * 4))) {
             if (chain_val & 1) {
               out->nsyms = max_bucket + 1;
 
@@ -409,7 +431,7 @@ cleanup:
 static bool find_dynsym_value(int fd, const struct elf_dyn_info *info, const char *sym_name, ElfW(Addr) *out_value) {
   for (size_t i = 0; i < info->nsyms; i++) {
     ElfW(Sym) sym;
-    if (!read_loop_offset(fd, &sym, sizeof(sym), info->symtab_off + (off_t)(i * info->syment)))
+    if (!read_exact(fd, &sym, sizeof(sym), info->symtab_off + (off_t)(i * info->syment)))
       break;
 
     if (sym.st_name == 0 || sym.st_name >= info->strsz) continue;
@@ -442,7 +464,7 @@ static bool resolve_symbol_addr(int fd, const struct elf_dyn_info *info,
                                 size_t sym_idx, uintptr_t *out_addr) {
   ElfW(Sym) sym;
 
-  if (!read_loop_offset(fd, &sym, sizeof(sym), info->symtab_off + (off_t)(sym_idx * info->syment)))
+  if (!read_exact(fd, &sym, sizeof(sym), info->symtab_off + (off_t)(sym_idx * info->syment)))
     return false;
 
   /* INFO: Defined symbol - use load_bias + value */
@@ -520,7 +542,7 @@ static bool apply_rela_section(int pid, int fd, const struct elf_dyn_info *info,
 
   for (size_t i = 0; i < count; i++) {
     ElfW(Rela) r;
-    if (!read_loop_offset(fd, &r, sizeof(r), rela_off + (off_t)(i * sizeof(r)))) return false;
+    if (!read_exact(fd, &r, sizeof(r), rela_off + (off_t)(i * sizeof(r)))) return false;
 
     unsigned type = (unsigned)ELF_R_TYPE(r.r_info);
     unsigned sym = (unsigned)ELF_R_SYM(r.r_info);
@@ -580,7 +602,7 @@ static bool apply_rel_section(int pid, int fd, const struct elf_dyn_info *info,
 
   for (size_t i = 0; i < count; i++) {
     ElfW(Rel) r;
-    if (!read_loop_offset(fd, &r, sizeof(r), rel_off + (off_t)(i * sizeof(r)))) return false;
+    if (!read_exact(fd, &r, sizeof(r), rel_off + (off_t)(i * sizeof(r)))) return false;
 
     unsigned type = (unsigned)ELF_R_TYPE(r.r_info);
     unsigned sym = (unsigned)ELF_R_SYM(r.r_info);
@@ -891,7 +913,7 @@ bool remote_csoloader_load_and_resolve_entry(int pid, struct user_regs_struct *r
   args[5] = 0;
 
   uintptr_t remote_base = (uintptr_t)remote_syscall(pid, regs, syscall_gadget, SYS_mmap, args, 6);
-  if (!remote_base || remote_base == (uintptr_t)MAP_FAILED) {
+  if (remote_syscall_failed(remote_base)) {
     LOGE("remote mmap reserve failed: %p", (void *)remote_base);
 
 
@@ -1032,9 +1054,14 @@ bool remote_csoloader_load_and_resolve_entry(int pid, struct user_regs_struct *r
         args[5] = remote_mmap_offset_arg(file_page_offset, page_size);
 
         uintptr_t seg_map = (uintptr_t)remote_syscall(pid, regs, syscall_gadget, SYS_mmap, args, 6);
-        if (!seg_map || seg_map == (uintptr_t)MAP_FAILED) {
+        if (remote_syscall_failed(seg_map)) {
           LOGE("remote mmap writable file-backed segment failed for phdr %d", i);
 
+
+          /* FIX(ptracer-audit F2): also release the PROT_NONE reservation (was leaked in tracee) */
+          args[0] = (long)remote_base;
+          args[1] = (long)map_size;
+          remote_syscall(pid, regs, syscall_gadget, SYS_munmap, args, 2);
 
           args[0] = remote_fd;
 
@@ -1053,6 +1080,15 @@ bool remote_csoloader_load_and_resolve_entry(int pid, struct user_regs_struct *r
             LOGE("Failed to zero tail for phdr %d", i);
 
             if (zeros) free(zeros);
+
+            /* FIX(ptracer-audit F2): release reservation and remote fd on this path too */
+            args[0] = (long)remote_base;
+            args[1] = (long)map_size;
+            remote_syscall(pid, regs, syscall_gadget, SYS_munmap, args, 2);
+
+            args[0] = remote_fd;
+            remote_syscall(pid, regs, syscall_gadget, SYS_close, args, 1);
+
             free(phdr);
             close(fd);
 
@@ -1073,9 +1109,14 @@ bool remote_csoloader_load_and_resolve_entry(int pid, struct user_regs_struct *r
         args[5] = 0;
 
         uintptr_t bss_map = (uintptr_t)remote_syscall(pid, regs, syscall_gadget, SYS_mmap, args, 6);
-        if (!bss_map || bss_map == (uintptr_t)MAP_FAILED) {
+        if (remote_syscall_failed(bss_map)) {
           LOGE("remote mmap bss segment failed for phdr %d", i);
 
+
+          /* FIX(ptracer-audit F2): also release the PROT_NONE reservation (was leaked in tracee) */
+          args[0] = (long)remote_base;
+          args[1] = (long)map_size;
+          remote_syscall(pid, regs, syscall_gadget, SYS_munmap, args, 2);
 
           args[0] = remote_fd;
 
@@ -1103,9 +1144,14 @@ bool remote_csoloader_load_and_resolve_entry(int pid, struct user_regs_struct *r
         args[5] = remote_mmap_offset_arg(file_page_offset, page_size);
 
         uintptr_t seg_map = (uintptr_t)remote_syscall(pid, regs, syscall_gadget, SYS_mmap, args, 6);
-        if (!seg_map || seg_map == (uintptr_t)MAP_FAILED) {
+        if (remote_syscall_failed(seg_map)) {
           LOGE("remote mmap file-backed segment failed for phdr %d", i);
 
+
+          /* FIX(ptracer-audit F2): also release the PROT_NONE reservation (was leaked in tracee) */
+          args[0] = (long)remote_base;
+          args[1] = (long)map_size;
+          remote_syscall(pid, regs, syscall_gadget, SYS_munmap, args, 2);
 
           args[0] = remote_fd;
 
@@ -1127,9 +1173,14 @@ bool remote_csoloader_load_and_resolve_entry(int pid, struct user_regs_struct *r
         args[5] = 0;
 
         uintptr_t bss_map = (uintptr_t)remote_syscall(pid, regs, syscall_gadget, SYS_mmap, args, 6);
-        if (!bss_map || bss_map == (uintptr_t)MAP_FAILED) {
+        if (remote_syscall_failed(bss_map)) {
           LOGE("remote mmap bss segment failed for phdr %d", i);
 
+
+          /* FIX(ptracer-audit F2): also release the PROT_NONE reservation (was leaked in tracee) */
+          args[0] = (long)remote_base;
+          args[1] = (long)map_size;
+          remote_syscall(pid, regs, syscall_gadget, SYS_munmap, args, 2);
 
           args[0] = remote_fd;
 

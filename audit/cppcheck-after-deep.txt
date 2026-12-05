@@ -1,0 +1,53 @@
+loader/src/ptracer/monitor.c:461:18: style: Variable 'de' can be declared as pointer to const [constVariablePointer]
+  struct dirent *de;
+                 ^
+loader/src/ptracer/monitor.c:853:15: style: Variable 'end' can be declared as pointer to const [constVariablePointer]
+        char *end = (char *)msg + nread;
+              ^
+loader/src/ptracer/monitor.c:1654:13: style: Variable 'injected64' can be declared as pointer to const [constVariablePointer]
+      char *injected64 = strstr(zygote, "\"64\"");
+            ^
+loader/src/ptracer/monitor.c:1660:13: style: Variable 'injected32' can be declared as pointer to const [constVariablePointer]
+      char *injected32 = strstr(zygote, "\"32\"");
+            ^
+loader/src/ptracer/utils.h:83:0: style: The function 'parse_ptrace_event' is never used. [unusedFunction]
+static inline const char *parse_ptrace_event(int status) {
+^
+loader/src/ptracer/monitor.c:287:0: style: The function 'monitor_events_init' should have static linkage since it is not used outside of its translation unit. [staticFunction]
+bool monitor_events_init() {
+^
+loader/src/ptracer/monitor.c:298:0: style: The function 'monitor_events_register_event' should have static linkage since it is not used outside of its translation unit. [staticFunction]
+bool monitor_events_register_event(monitor_event_callback_t event_cb, int fd, uint32_t events) {
+^
+loader/src/ptracer/monitor.c:313:0: style: The function 'monitor_events_stop' should have static linkage since it is not used outside of its translation unit. [staticFunction]
+void monitor_events_stop() {
+^
+loader/src/ptracer/monitor.c:317:0: style: The function 'monitor_events_loop' should have static linkage since it is not used outside of its translation unit. [staticFunction]
+void monitor_events_loop() {
+^
+loader/src/ptracer/monitor.c:617:0: style: The function 'rezygiskd_listener_init' should have static linkage since it is not used outside of its translation unit. [staticFunction]
+bool rezygiskd_listener_init() {
+^
+loader/src/ptracer/monitor.c:664:0: style: The function 'rezygiskd_listener_callback' should have static linkage since it is not used outside of its translation unit. [staticFunction]
+void rezygiskd_listener_callback() {
+^
+loader/src/ptracer/monitor.c:934:0: style: The function 'rezygiskd_listener_stop' should have static linkage since it is not used outside of its translation unit. [staticFunction]
+void rezygiskd_listener_stop() {
+^
+loader/src/ptracer/monitor.c:961:0: style: The function 'should_stop_inject64' should have static linkage since it is not used outside of its translation unit. [staticFunction]
+CREATE_ZYGOTE_START_COUNTER(64)
+^
+loader/src/ptracer/monitor.c:962:0: style: The function 'should_stop_inject32' should have static linkage since it is not used outside of its translation unit. [staticFunction]
+CREATE_ZYGOTE_START_COUNTER(32)
+^
+loader/src/ptracer/monitor.c:1156:0: style: The function 'sigchld_listener_init' should have static linkage since it is not used outside of its translation unit. [staticFunction]
+bool sigchld_listener_init() {
+^
+loader/src/ptracer/monitor.c:1179:0: style: The function 'sigchld_listener_callback' should have static linkage since it is not used outside of its translation unit. [staticFunction]
+void sigchld_listener_callback() {
+^
+loader/src/ptracer/monitor.c:1416:0: style: The function 'sigchld_listener_stop' should have static linkage since it is not used outside of its translation unit. [staticFunction]
+void sigchld_listener_stop() {
+^
+nofile:0:0: information: Active checkers: 116/856 (use --checkers-report=<filename> to see details) [checkersReport]
+

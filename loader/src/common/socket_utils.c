@@ -1,6 +1,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include <errno.h>
+#include <stdbool.h>
+#include <stdint.h>
 
 #include <unistd.h>
 #include <sys/socket.h>
@@ -30,20 +32,25 @@ ssize_t write_loop(int fd, const void *buf, size_t count) {
       return -1;
     }
 
-    if (ret == 0) return written;
+    if (ret == 0) return (ssize_t)written;
 
-    written += ret;
+    written += (size_t)ret;
   }
 
   return (ssize_t)written;
 }
 
-ssize_t read_loop_offset(int fd, void *buf, size_t count, off_t offset) {
+/* FIX(injector-audit): the old read_loop_offset() silently fell back to read()
+     when offset == 0, i.e. it read from the fd's *current position* instead of
+     offset 0 (ptracer/remote_csoloader.c reads the ELF header with offset 0).
+     read_loop_offset() now always uses pread(); read_loop() keeps using read()
+     so it still works on sockets/pipes (pread() fails there with ESPIPE). */
+static ssize_t read_loop_impl(int fd, void *buf, size_t count, off_t offset, bool positional) {
   size_t read_bytes = 0;
   while (read_bytes < count) {
     ssize_t ret;
-    if (offset == 0) ret = TEMP_FAILURE_RETRY(read(fd, (char *)buf + read_bytes, count - read_bytes));
-    else ret = TEMP_FAILURE_RETRY(pread(fd, (char *)buf + read_bytes, count - read_bytes, offset + read_bytes));
+    if (!positional) ret = TEMP_FAILURE_RETRY(read(fd, (char *)buf + read_bytes, count - read_bytes));
+    else ret = TEMP_FAILURE_RETRY(pread(fd, (char *)buf + read_bytes, count - read_bytes, offset + (off_t)read_bytes));
     if (ret == -1) {
       if (errno == EAGAIN) {
         LOGW("Got EAGAIN while reading from fd %d, retrying...\n", fd);
@@ -59,16 +66,20 @@ ssize_t read_loop_offset(int fd, void *buf, size_t count, off_t offset) {
       return -1;
     }
 
-    if (ret == 0) return read_bytes;
+    if (ret == 0) return (ssize_t)read_bytes;
 
-    read_bytes += ret;
+    read_bytes += (size_t)ret;
   }
 
   return (ssize_t)read_bytes;
 }
 
+ssize_t read_loop_offset(int fd, void *buf, size_t count, off_t offset) {
+  return read_loop_impl(fd, buf, count, offset, true);
+}
+
 ssize_t read_loop(int fd, void *buf, size_t count) {
-  return read_loop_offset(fd, buf, count, 0);
+  return read_loop_impl(fd, buf, count, 0, false);
 }
 
 ssize_t write_fd(int fd, int sendfd) {
@@ -94,7 +105,8 @@ ssize_t write_fd(int fd, int sendfd) {
 
   memcpy(CMSG_DATA(cmsg), &sendfd, sizeof(int));
 
-  ssize_t ret = sendmsg(fd, &msg, 0);
+  /* FIX(injector-audit): retry on EINTR like every other socket call here. */
+  ssize_t ret = TEMP_FAILURE_RETRY(sendmsg(fd, &msg, 0));
   if (ret == -1) {
     PLOGE("sendmsg");
 
@@ -149,6 +161,13 @@ int read_fd(int fd) {
 }
 
 ssize_t write_string(int fd, const char *str) {
+  /* FIX(injector-audit): strlen(NULL) would crash the caller (e.g. a NULL nice_name). */
+  if (!str) {
+    LOGE("write_string called with NULL string");
+
+    return -1;
+  }
+
   size_t str_len = strlen(str);
   ssize_t write_bytes = write_loop(fd, &str_len, sizeof(size_t));
   if (write_bytes != (ssize_t)sizeof(size_t)) {
@@ -176,6 +195,14 @@ char *read_string(int fd) {
     return NULL;
   }
 
+  /* FIX(injector-audit): str_len comes from the peer; str_len + 1 must not wrap to 0,
+       or malloc(0) would be followed by an unbounded read_loop() into it. */
+  if (str_len == SIZE_MAX) {
+    LOGE("Failed to read string: invalid length %zu", str_len);
+
+    return NULL;
+  }
+
   char *buf = malloc(str_len + 1);
   if (buf == NULL) {
     PLOGE("allocate memory for string");
@@ -197,14 +224,20 @@ char *read_string(int fd) {
   return buf;
 }
 
-#define write_func(type)                       \
-  ssize_t write_## type(int fd, type val) {    \
-    return write_loop(fd, &val, sizeof(type)); \
+/* FIX(injector-audit): a short read/write (peer closed mid-value) used to be
+     returned as a positive byte count, which callers checking only for -1
+     (daemon.c safe_read/safe_write) treated as success, leaving the value
+     partially or wholly unset. Fixed-size values are now all-or-nothing. */
+#define write_func(type)                                     \
+  ssize_t write_## type(int fd, type val) {                  \
+    ssize_t ret = write_loop(fd, &val, sizeof(type));        \
+    return ret == (ssize_t)sizeof(type) ? ret : -1;          \
   }
 
-#define read_func(type)                      \
-  ssize_t read_## type(int fd, type *val) {  \
-    return read_loop(fd, val, sizeof(type)); \
+#define read_func(type)                                      \
+  ssize_t read_## type(int fd, type *val) {                  \
+    ssize_t ret = read_loop(fd, val, sizeof(type));          \
+    return ret == (ssize_t)sizeof(type) ? ret : -1;          \
   }
 
 write_func(uint8_t)

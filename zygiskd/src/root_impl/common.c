@@ -120,7 +120,10 @@ uid_t uid_from_pkg(const char *restrict pkg) {
     return 0;
   }
 
-  struct dirent *entry; struct stat st;
+  const struct dirent *entry; struct stat st;
+  /* FIX: st was read uninitialized when no user dir had the package,
+          returning a garbage uid that could match a real app */
+  bool found = false;
   while ((entry = readdir(dir)) != NULL) {
     /* INFO: Skip "." and ".." */
     if (strcmp(entry->d_name, ".") == 0 || strcmp(entry->d_name, "..") == 0)
@@ -137,10 +140,14 @@ uid_t uid_from_pkg(const char *restrict pkg) {
       continue;
     }
 
+    found = true;
+
     break;
   }
 
   closedir(dir);
+
+  if (!found) return 0;
 
   return APP_ID(st.st_uid);
 }

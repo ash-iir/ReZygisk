@@ -1,0 +1,157 @@
+Checking loader/src/ptracer/monitor.c ...
+loader/src/ptracer/monitor.c:1:0: information: Include file: <ctype.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <ctype.h>
+^
+loader/src/ptracer/monitor.c:2:0: information: Include file: <dirent.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <dirent.h>
+^
+loader/src/ptracer/monitor.c:3:0: information: Include file: <stdio.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <stdio.h>
+^
+loader/src/ptracer/monitor.c:4:0: information: Include file: <stdlib.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <stdlib.h>
+^
+loader/src/ptracer/monitor.c:5:0: information: Include file: <string.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <string.h>
+^
+loader/src/ptracer/monitor.c:6:0: information: Include file: <time.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <time.h>
+^
+loader/src/ptracer/monitor.c:7:0: information: Include file: <errno.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <errno.h>
+^
+loader/src/ptracer/monitor.c:9:0: information: Include file: <fcntl.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <fcntl.h>
+^
+loader/src/ptracer/monitor.c:10:0: information: Include file: <sched.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <sched.h>
+^
+loader/src/ptracer/monitor.c:11:0: information: Include file: <unistd.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <unistd.h>
+^
+loader/src/ptracer/monitor.c:12:0: information: Include file: <sys/epoll.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <sys/epoll.h>
+^
+loader/src/ptracer/monitor.c:13:0: information: Include file: <sys/mount.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <sys/mount.h>
+^
+loader/src/ptracer/monitor.c:14:0: information: Include file: <sys/signalfd.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <sys/signalfd.h>
+^
+loader/src/ptracer/monitor.c:15:0: information: Include file: <sys/socket.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <sys/socket.h>
+^
+loader/src/ptracer/monitor.c:16:0: information: Include file: <sys/syscall.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <sys/syscall.h>
+^
+loader/src/ptracer/monitor.c:17:0: information: Include file: <sys/system_properties.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <sys/system_properties.h>
+^
+loader/src/ptracer/monitor.c:18:0: information: Include file: <sys/timerfd.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <sys/timerfd.h>
+^
+loader/src/ptracer/monitor.c:19:0: information: Include file: <sys/un.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <sys/un.h>
+^
+loader/src/ptracer/monitor.c:20:0: information: Include file: <sys/wait.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <sys/wait.h>
+^
+loader/src/ptracer/monitor.c:33:0: information: Include file: "daemon.h" not found. [missingInclude]
+#include "daemon.h"
+^
+loader/src/ptracer/monitor.c:34:0: information: Include file: "socket_utils.h" not found. [missingInclude]
+#include "socket_utils.h"
+^
+loader/src/ptracer/utils.h:4:0: information: Include file: <stdbool.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <stdbool.h>
+^
+loader/src/ptracer/utils.h:6:0: information: Include file: <unistd.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <unistd.h>
+^
+loader/src/ptracer/utils.h:7:0: information: Include file: <sys/ptrace.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <sys/ptrace.h>
+^
+loader/src/ptracer/utils.h:9:0: information: Include file: "misc.h" not found. [missingInclude]
+#include "misc.h"
+^
+loader/src/ptracer/utils.h:16:0: information: Include file: "logging.h" not found. [missingInclude]
+#include "logging.h"
+^
+loader/src/ptracer/monitor.h:4:0: information: Include file: <stdbool.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <stdbool.h>
+^
+loader/src/ptracer/monitor.c:0:0: information: Limiting analysis of branches. Use --check-level=exhaustive to analyze all branches. [normalCheckLevelMaxBranches]
+
+^
+loader/src/ptracer/monitor.c:461:18: style: Variable 'de' can be declared as pointer to const [constVariablePointer]
+  struct dirent *de;
+                 ^
+loader/src/ptracer/monitor.c:831:15: style: Variable 'end' can be declared as pointer to const [constVariablePointer]
+        char *end = (char *)msg + nread;
+              ^
+loader/src/ptracer/monitor.c:1617:13: style: Variable 'injected64' can be declared as pointer to const [constVariablePointer]
+      char *injected64 = strstr(zygote, "\"64\"");
+            ^
+loader/src/ptracer/monitor.c:1623:13: style: Variable 'injected32' can be declared as pointer to const [constVariablePointer]
+      char *injected32 = strstr(zygote, "\"32\"");
+            ^
+Checking loader/src/ptracer/monitor.c: __aarch64__...
+Checking loader/src/ptracer/monitor.c: __arm__...
+Checking loader/src/ptracer/monitor.c: __i386__...
+Checking loader/src/ptracer/monitor.c: __x86_64__...
+1/2 files checked 94% done
+Checking loader/src/ptracer/main.c ...
+loader/src/ptracer/main.c:1:0: information: Include file: <stdio.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <stdio.h>
+^
+loader/src/ptracer/main.c:2:0: information: Include file: <stdlib.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <stdlib.h>
+^
+loader/src/ptracer/main.c:3:0: information: Include file: <string.h> not found. Please note: Cppcheck does not need standard library headers to get proper results. [missingIncludeSystem]
+#include <string.h>
+^
+loader/src/ptracer/main.c:5:0: information: Include file: "daemon.h" not found. [missingInclude]
+#include "daemon.h"
+^
+2/2 files checked 100% done
+loader/src/ptracer/utils.h:83:0: style: The function 'parse_ptrace_event' is never used. [unusedFunction]
+static inline const char *parse_ptrace_event(int status) {
+^
+loader/src/ptracer/monitor.c:287:0: style: The function 'monitor_events_init' should have static linkage since it is not used outside of its translation unit. [staticFunction]
+bool monitor_events_init() {
+^
+loader/src/ptracer/monitor.c:298:0: style: The function 'monitor_events_register_event' should have static linkage since it is not used outside of its translation unit. [staticFunction]
+bool monitor_events_register_event(monitor_event_callback_t event_cb, int fd, uint32_t events) {
+^
+loader/src/ptracer/monitor.c:313:0: style: The function 'monitor_events_stop' should have static linkage since it is not used outside of its translation unit. [staticFunction]
+void monitor_events_stop() {
+^
+loader/src/ptracer/monitor.c:317:0: style: The function 'monitor_events_loop' should have static linkage since it is not used outside of its translation unit. [staticFunction]
+void monitor_events_loop() {
+^
+loader/src/ptracer/monitor.c:617:0: style: The function 'rezygiskd_listener_init' should have static linkage since it is not used outside of its translation unit. [staticFunction]
+bool rezygiskd_listener_init() {
+^
+loader/src/ptracer/monitor.c:660:0: style: The function 'rezygiskd_listener_callback' should have static linkage since it is not used outside of its translation unit. [staticFunction]
+void rezygiskd_listener_callback() {
+^
+loader/src/ptracer/monitor.c:909:0: style: The function 'rezygiskd_listener_stop' should have static linkage since it is not used outside of its translation unit. [staticFunction]
+void rezygiskd_listener_stop() {
+^
+loader/src/ptracer/monitor.c:936:0: style: The function 'should_stop_inject64' should have static linkage since it is not used outside of its translation unit. [staticFunction]
+CREATE_ZYGOTE_START_COUNTER(64)
+^
+loader/src/ptracer/monitor.c:937:0: style: The function 'should_stop_inject32' should have static linkage since it is not used outside of its translation unit. [staticFunction]
+CREATE_ZYGOTE_START_COUNTER(32)
+^
+loader/src/ptracer/monitor.c:1127:0: style: The function 'sigchld_listener_init' should have static linkage since it is not used outside of its translation unit. [staticFunction]
+bool sigchld_listener_init() {
+^
+loader/src/ptracer/monitor.c:1150:0: style: The function 'sigchld_listener_callback' should have static linkage since it is not used outside of its translation unit. [staticFunction]
+void sigchld_listener_callback() {
+^
+loader/src/ptracer/monitor.c:1379:0: style: The function 'sigchld_listener_stop' should have static linkage since it is not used outside of its translation unit. [staticFunction]
+void sigchld_listener_stop() {
+^
+nofile:0:0: information: Active checkers: 116/856 (use --checkers-report=<filename> to see details) [checkersReport]
+

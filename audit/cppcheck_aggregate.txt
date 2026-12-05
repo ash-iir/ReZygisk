@@ -1,0 +1,104 @@
+ReZygisk - aggregate static analysis (cppcheck 2.17.1)
+Generated : 2026-12-05 16:50 UTC
+Commit    : acdcd01 + uncommitted working-tree edits by other devs (20 files modified)
+Scope     : ALL .c under loader/src and zygiskd/src (22 files, 11137 lines)
+Config    : unix64 / aarch64 / Android LP64, --check-level=exhaustive.
+            Other-arch #ifdef branches (__arm__, __i386__, __x86_64__, __riscv) are NOT analysed.
+
+Pass 1 (whole tree):
+  cppcheck --enable=warning,style,performance,portability --inconclusive --std=c11 \
+    --platform=unix64 -D__LP64__ -D__aarch64__ -D__ANDROID__ -DANDROID -D_GNU_SOURCE \
+    '-DElfW(t)=Elf64_##t' -U__riscv -U__arm__ -U__i386__ -U__x86_64__ \
+    -Iloader/src/include -Iloader/src/ptracer -Iloader/src/injector -Izygiskd/src \
+    -Izygiskd/src/root_impl -Itests/stubs --suppress=missingIncludeSystem \
+    --inline-suppr --check-level=exhaustive loader/src zygiskd/src
+  -> 12 raw lines, including 1 bogus [error] syntaxError at loader/src/injector/hook.c:354
+     ([[clang::musttail]] is a clang C2x attribute cppcheck 2.17 cannot parse; it then
+     abandons the REST of hook.c, hiding all its findings).
+Pass 2: same flags on a temp copy of hook.c with only [[clang::musttail]] removed.
+  The syntaxError line from pass 1 is dropped and pass 2's hook.c findings are merged in.
+  (Without -DElfW(t)=..., elf_util.c, remote_csoloader.c and ptracer/utils.c also abort
+   with unknownMacro; the define fixes that. Earlier baselines in this folder lacked it.)
+
+================================ FINDINGS (21) ================================
+loader/src/common/elf_util.c:276:14: [style] variableScope: The scope of the variable 'entsize' can be reduced.
+loader/src/common/elf_util.c:30:19: [style] variableScope: The scope of the variable 'g' can be reduced.
+loader/src/common/elf_util.c:30:21: [style] unreadVariable: Variable 'g' is assigned a value that is never used.
+loader/src/common/elf_util.c:494:19: [style] constVariablePointer: Variable 'symtab_str_shdr' can be declared as pointer to const
+loader/src/common/elf_util.c:777:50: [style] constParameterPointer: Parameter 'img' can be declared as pointer to const
+loader/src/common/misc.c:15:9: [style] constVariablePointer: Variable 'c' can be declared as pointer to const
+loader/src/injector/hook.c:1078:18: [style] constVariablePointer: Variable 'entry' can be declared as pointer to const
+loader/src/injector/hook.c:115:59: [style] constParameterPointer: Parameter 'ctx' can be declared as pointer to const
+loader/src/injector/hook.c:1165:18: [style] constVariablePointer: Variable 'entry' can be declared as pointer to const
+loader/src/injector/hook.c:1178:49: [style] constParameterPointer: Parameter 'ctx' can be declared as pointer to const
+loader/src/injector/hook.c:167:72: [style] constParameterPointer: Parameter 'methods' can be declared as pointer to const
+loader/src/injector/hook.c:262:13: [style] unusedStructMember: struct member 'FileDescriptorInfo::open_flags' is never used.
+loader/src/injector/hook.c:263:13: [style] unusedStructMember: struct member 'FileDescriptorInfo::fd_flags' is never used.
+loader/src/injector/hook.c:264:13: [style] unusedStructMember: struct member 'FileDescriptorInfo::fs_flags' is never used.
+loader/src/injector/hook.c:511:11: [style] constVariablePointer: Variable 'zip' can be declared as pointer to const
+loader/src/injector/hook.c:853:23: [style] constVariablePointer: Variable 'entry' can be declared as pointer to const
+loader/src/ptracer/ptracer.c:227:11: [style] constVariablePointer: Variable 'lib_path' can be declared as pointer to const
+loader/src/ptracer/remote_csoloader.c:481:7: [style] knownConditionTrueFalse: Condition '!name' is always false
+loader/src/ptracer/remote_csoloader.c:611:22: [style] unreadVariable: Variable 'value' is assigned a value that is never used.
+loader/src/ptracer/remote_csoloader.c:667:5: [style] unreachableCode: Statements following 'return' will never be executed.
+loader/src/ptracer/utils.c:859:105: [style] constParameterPointer: Parameter 'args' can be declared as pointer to const
+
+================================ SUMMARY =================================
+By severity:
+       21 [style]
+
+By check id:
+        7 constVariablePointer
+        5 constParameterPointer
+        3 unusedStructMember
+        2 variableScope
+        2 unreadVariable
+        1 unreachableCode
+        1 knownConditionTrueFalse
+
+By file:
+       10 loader/src/injector/hook.c
+        5 loader/src/common/elf_util.c
+        3 loader/src/ptracer/remote_csoloader.c
+        1 loader/src/ptracer/utils.c
+        1 loader/src/ptracer/ptracer.c
+        1 loader/src/common/misc.c
+  (zygiskd/src: 0 findings in this configuration)
+
+================================= TRIAGE =================================
+No [error] or [warning] findings remain after pass 2. All 21 are [style].
+QA assessment of each class:
+
+  constVariablePointer / constParameterPointer (12) - suggestions to add const
+    to pointers/params that are never written through. Cosmetic, zero
+    behavioural risk. Safe cleanup at the owner's discretion.
+
+  variableScope elf_util.c:276 'entsize' - cosmetic (narrow the scope).
+
+  variableScope + unreadVariable elf_util.c:30 'g' (ElfHash) - 'g' is written
+    then masked away (h &= ~g) so its stored value is never read. Dead but
+    harmless; the classic ELF-hash reference code is written this way.
+
+  unreadVariable remote_csoloader.c:611 'value' - FALSE-POSITIVE for this
+    config. 'value' is consumed in the __arm__/__i386__ relocation branches,
+    which are #ifdef'd out under aarch64. Do NOT delete it.
+
+  unreachableCode remote_csoloader.c:667 - same arch artifact: the statements
+    after the #else `return false` are live on the arches we did not analyse.
+
+  knownConditionTrueFalse remote_csoloader.c:481 "'!name' is always false" -
+    REAL. name = &info->strtab[sym.st_name] can never be NULL, so that guard
+    is a no-op; the real protection is the '!*name' (empty-string) check beside
+    it and the 'sym.st_name >= info->strsz' bound just above. Low severity;
+    worth tidying so the intent is clear.
+
+  unusedStructMember hook.c:262-264 FileDescriptorInfo open_flags/fd_flags/
+    fs_flags (3) - REAL. These members are declared but never read anywhere.
+    Flagged for the hook.c owner: either an unfinished fd save/restore path or
+    dead fields that can be dropped. QA cannot tell which without the design.
+
+None of these block a build. The two worth a developer's eyes are the always-
+false guard (remote_csoloader.c:481) and the three unread FileDescriptorInfo
+members (hook.c). Everything else is cosmetic or an analysis artifact.
+
+Reproduce the FINDINGS list: ./tests/cppcheck_aggregate.sh  (prints them; diff against this file)

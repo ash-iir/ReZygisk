@@ -1,0 +1,41 @@
+loader/src/injector/(tmp)hook.c:0: [information] normalCheckLevelMaxBranches: Limiting analysis of branches. Use --check-level=exhaustive to analyze all branches.
+loader/src/injector/(tmp)hook.c:115: [style] constParameterPointer: Parameter 'ctx' can be declared as pointer to const
+loader/src/injector/(tmp)hook.c:167: [style] constParameterPointer: Parameter 'methods' can be declared as pointer to const
+loader/src/injector/(tmp)hook.c:511: [style] constVariablePointer: Variable 'zip' can be declared as pointer to const
+loader/src/injector/(tmp)hook.c:853: [style] constVariablePointer: Variable 'entry' can be declared as pointer to const
+loader/src/injector/(tmp)hook.c:1078: [style] constVariablePointer: Variable 'entry' can be declared as pointer to const
+loader/src/injector/(tmp)hook.c:1165: [style] constVariablePointer: Variable 'entry' can be declared as pointer to const
+loader/src/injector/(tmp)hook.c:1178: [style] constParameterPointer: Parameter 'ctx' can be declared as pointer to const
+loader/src/injector/(tmp)hook.c:262: [style] unusedStructMember: struct member 'FileDescriptorInfo::open_flags' is never used.
+loader/src/injector/(tmp)hook.c:263: [style] unusedStructMember: struct member 'FileDescriptorInfo::fd_flags' is never used.
+loader/src/injector/(tmp)hook.c:264: [style] unusedStructMember: struct member 'FileDescriptorInfo::fs_flags' is never used.
+loader/src/common/daemon.c:0: [information] normalCheckLevelMaxBranches: Limiting analysis of branches. Use --check-level=exhaustive to analyze all branches.
+loader/src/common/elf_util.c:0: [information] normalCheckLevelMaxBranches: Limiting analysis of branches. Use --check-level=exhaustive to analyze all branches.
+loader/src/common/elf_util.c:30: [style] variableScope: The scope of the variable 'g' can be reduced.
+loader/src/common/elf_util.c:276: [style] variableScope: The scope of the variable 'entsize' can be reduced.
+loader/src/common/elf_util.c:494: [style] constVariablePointer: Variable 'symtab_str_shdr' can be declared as pointer to const
+loader/src/common/elf_util.c:777: [style] constParameterPointer: Parameter 'img' can be declared as pointer to const
+loader/src/common/elf_util.c:30: [style] unreadVariable: Variable 'g' is assigned a value that is never used.
+loader/src/common/misc.c:0: [information] normalCheckLevelMaxBranches: Limiting analysis of branches. Use --check-level=exhaustive to analyze all branches.
+loader/src/common/misc.c:15: [style] constVariablePointer: Variable 'c' can be declared as pointer to const
+loader/src/common/socket_utils.c:0: [information] normalCheckLevelMaxBranches: Limiting analysis of branches. Use --check-level=exhaustive to analyze all branches.
+loader/src/common/daemon.c:130: [style] unusedFunction: The function 'rezygiskd_get_info' is never used.
+loader/src/common/daemon.c:380: [style] unusedFunction: The function 'rezygiskd_zygote_restart' is never used.
+loader/src/common/elf_util.c:144: [style] unusedFunction: The function 'ElfImg_create' is never used.
+loader/src/common/elf_util.c:805: [style] unusedFunction: The function 'getSymbAddress' is never used.
+loader/src/common/elf_util.c:835: [style] unusedFunction: The function 'getSymbValueByPrefix' is never used.
+loader/src/common/misc.c:51: [style] unusedFunction: The function 'parse_maps' is never used.
+loader/src/common/socket_utils.c:77: [style] unusedFunction: The function 'read_loop_offset' is never used.
+loader/src/common/socket_utils.c:85: [style] unusedFunction: The function 'write_fd' is never used.
+loader/src/include/daemon.h:47: [style] unusedFunction: The function 'rezygiskd_get_path' is never used.
+loader/src/injector/alloc.c:30: [style] unusedFunction: The function '__wrap_realloc' is never used.
+loader/src/injector/cpp_strings.c:24: [style] unusedFunction: The function 'get_std_string_length' is never used.
+loader/src/injector/entry.c:16: [style] unusedFunction: The function 'entry' is never used.
+loader/src/common/daemon.c:246: [style] staticFunction: The function 'free_rezygisk_info' should have static linkage since it is not used outside of its translation unit.
+loader/src/common/elf_util.c:123: [style] staticFunction: The function 'ElfImg_destroy' should have static linkage since it is not used outside of its translation unit.
+loader/src/common/elf_util.c:685: [style] staticFunction: The function 'getSymbOffset' should have static linkage since it is not used outside of its translation unit.
+loader/src/common/elf_util.c:820: [style] staticFunction: The function 'getSymbAddressByPrefix' should have static linkage since it is not used outside of its translation unit.
+loader/src/common/socket_utils.c:16: [style] staticFunction: The function 'write_loop' should have static linkage since it is not used outside of its translation unit.
+loader/src/common/socket_utils.c:81: [style] staticFunction: The function 'read_loop' should have static linkage since it is not used outside of its translation unit.
+loader/src/injector/alloc.c:16: [style] staticFunction: The function '__wrap_free' should have static linkage since it is not used outside of its translation unit.
+nofile:0: [information] unmatchedSuppression: Unmatched suppression: missingInclude

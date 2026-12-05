@@ -17,7 +17,16 @@
 
 #define SHT_GNU_HASH 0x6ffffff6
 
-uint32_t ElfHash(const char *name) {
+/* FIX(injector-audit): internal-only helpers below are now static so they do not
+     become global symbols of libzygisk.so / libzygisk_ptrace.so (debug builds
+     have no -fvisibility=hidden). */
+
+/* FIX(injector-audit): true when [off, off + len) lies inside the mapped file. */
+static inline bool in_file(const ElfImg *img, uint64_t off, uint64_t len) {
+  return off <= img->size && len <= img->size - off;
+}
+
+static uint32_t ElfHash(const char *name) {
   uint32_t h = 0, g = 0;
 
   while (*name) {
@@ -34,7 +43,7 @@ uint32_t ElfHash(const char *name) {
   return h;
 }
 
-uint32_t GnuHash(const char *name) {
+static uint32_t GnuHash(const char *name) {
   uint32_t h = 5381;
 
   while (*name) {
@@ -44,23 +53,23 @@ uint32_t GnuHash(const char *name) {
   return h;
 }
 
-ElfW(Shdr) *offsetOf_Shdr(ElfW(Ehdr) *head, ElfW(Off) off) {
+static ElfW(Shdr) *offsetOf_Shdr(ElfW(Ehdr) *head, ElfW(Off) off) {
   return (ElfW(Shdr) *)(((uintptr_t)head) + off);
 }
 
-char *offsetOf_char(ElfW(Ehdr) *head, ElfW(Off) off) {
+static char *offsetOf_char(ElfW(Ehdr) *head, ElfW(Off) off) {
   return (char *)(((uintptr_t)head) + off);
 }
 
-ElfW(Sym) *offsetOf_Sym(ElfW(Ehdr) *head, ElfW(Off) off) {
+static ElfW(Sym) *offsetOf_Sym(ElfW(Ehdr) *head, ElfW(Off) off) {
   return (ElfW(Sym) *)(((uintptr_t)head) + off);
 }
 
-ElfW(Word) *offsetOf_Word(ElfW(Ehdr) *head, ElfW(Off) off) {
+static ElfW(Word) *offsetOf_Word(ElfW(Ehdr) *head, ElfW(Off) off) {
   return (ElfW(Word) *)(((uintptr_t)head) + off);
 }
 
-int dl_cb(struct dl_phdr_info *info, size_t size, void *data) {
+static int dl_cb(struct dl_phdr_info *info, size_t size, void *data) {
   (void) size;
 
   if (info->dlpi_name == NULL)
@@ -77,13 +86,13 @@ int dl_cb(struct dl_phdr_info *info, size_t size, void *data) {
   return 0;
 }
 
-bool _find_module_base(ElfImg *img) {
+static bool _find_module_base(ElfImg *img) {
   dl_iterate_phdr(dl_cb, img);
 
   return img->base != NULL;
 }
 
-size_t calculate_valid_symtabs_amount(ElfImg *img) {
+static size_t calculate_valid_symtabs_amount(ElfImg *img) {
   size_t count = 0;
 
   if (img->symtab_start == NULL || img->symstr_offset_for_symtab == 0) {
@@ -221,6 +230,11 @@ ElfImg *ElfImg_create(const char *elf, void *base) {
 
   if (img->header->e_shoff == 0 || img->header->e_shentsize == 0 || img->header->e_shnum == 0) {
     LOGW("Section header table missing or invalid in %s", elf);
+  } else if (img->header->e_shentsize != sizeof(ElfW(Shdr)) ||
+             !in_file(img, img->header->e_shoff, (uint64_t)img->header->e_shnum * sizeof(ElfW(Shdr)))) {
+    /* FIX(injector-audit): the table is later indexed as ElfW(Shdr)[e_shnum]; reject
+         a table that does not fit in the file or uses a foreign entry size. */
+    LOGW("Section header table out of file bounds in %s", elf);
   } else {
     img->section_header = offsetOf_Shdr(img->header, img->header->e_shoff);
   }
@@ -233,10 +247,15 @@ ElfImg *ElfImg_create(const char *elf, void *base) {
   ElfW(Shdr) *symtab_shdr = NULL;
 
   char *section_str = NULL;
+  size_t section_str_size = 0;
   if (img->section_header && img->header->e_shstrndx != SHN_UNDEF) {
     if (img->header->e_shstrndx < img->header->e_shnum) {
       ElfW(Shdr) *shstrtab_hdr = img->section_header + img->header->e_shstrndx;
-      section_str = offsetOf_char(img->header, shstrtab_hdr->sh_offset);
+      /* FIX(injector-audit): bounds-check .shstrtab before using it for names. */
+      if (in_file(img, shstrtab_hdr->sh_offset, shstrtab_hdr->sh_size) && shstrtab_hdr->sh_size > 0) {
+        section_str = offsetOf_char(img->header, shstrtab_hdr->sh_offset);
+        section_str_size = shstrtab_hdr->sh_size;
+      }
     } else {
       LOGW("Section header string table index (%u) out of bounds (%u)", img->header->e_shstrndx, img->header->e_shnum);
     }
@@ -248,8 +267,21 @@ ElfImg *ElfImg_create(const char *elf, void *base) {
     uintptr_t shoff = (uintptr_t)img->section_header;
     for (int i = 0; i < img->header->e_shnum; i++, shoff += img->header->e_shentsize) {
       ElfW(Shdr) *section_h = (ElfW(Shdr *))shoff;
-      char *sname = section_str ? (section_h->sh_name + section_str) : "<?>";
+      /* FIX(injector-audit): sh_name must index inside .shstrtab, and the name must be
+           NUL-terminated within it, or strcmp() below reads past the mapping. */
+      char *sname = "<?>";
+      if (section_str && section_h->sh_name < section_str_size &&
+          memchr(section_str + section_h->sh_name, '\0', section_str_size - section_h->sh_name))
+        sname = section_h->sh_name + section_str;
       size_t entsize = section_h->sh_entsize;
+
+      /* FIX(injector-audit): skip any section whose data lies outside the file; all
+           cases below dereference sh_offset/sh_size directly. */
+      if (section_h->sh_type != SHT_NOBITS && !in_file(img, section_h->sh_offset, section_h->sh_size)) {
+        LOGW("Section %s lies outside the file, ignoring it", sname);
+
+        continue;
+      }
 
       switch (section_h->sh_type) {
         case SHT_DYNSYM: {
@@ -284,7 +316,8 @@ ElfImg *ElfImg_create(const char *elf, void *base) {
           if (section_h->sh_size >= 2 * sizeof(ElfW(Word))) {
             img->nbucket_ = d_un[0];
 
-            if (img->nbucket_ > 0 && section_h->sh_size >= (2 + img->nbucket_ + d_un[1]) * sizeof(ElfW(Word))) {
+            /* FIX(injector-audit): compute in 64 bits; the 32-bit sum/product could wrap. */
+            if (img->nbucket_ > 0 && (uint64_t)section_h->sh_size >= (2 + (uint64_t)img->nbucket_ + d_un[1]) * sizeof(ElfW(Word))) {
               img->bucket_ = d_un + 2;
               img->chain_ = img->bucket_ + img->nbucket_;
             } else {
@@ -306,9 +339,10 @@ ElfImg *ElfImg_create(const char *elf, void *base) {
             img->gnu_bloom_size_ = d_buf[2];
             img->gnu_shift2_ = d_buf[3];
 
-            size_t expected_min_size = 4 * sizeof(ElfW(Word)) +
-                                      img->gnu_bloom_size_ * sizeof(uintptr_t) +
-                                      img->gnu_nbucket_ * sizeof(uint32_t);
+            /* FIX(injector-audit): 64-bit arithmetic so this can't wrap on 32-bit ABIs. */
+            uint64_t expected_min_size = 4 * sizeof(ElfW(Word)) +
+                                         (uint64_t)img->gnu_bloom_size_ * sizeof(uintptr_t) +
+                                         (uint64_t)img->gnu_nbucket_ * sizeof(uint32_t);
 
             if (img->gnu_nbucket_ > 0 && img->gnu_bloom_size_ > 0 && section_h->sh_size >= expected_min_size) {
               img->gnu_bloom_filter_ = (uintptr_t *)(d_buf + 4);
@@ -344,7 +378,8 @@ ElfImg *ElfImg_create(const char *elf, void *base) {
     if (dynsym_shdr->sh_link < img->header->e_shnum) {
       ElfW(Shdr) *linked_strtab = shdr_base + dynsym_shdr->sh_link;
 
-      if (linked_strtab->sh_type == SHT_STRTAB) {
+      /* FIX(injector-audit): also require the linked string table to be inside the file. */
+      if (linked_strtab->sh_type == SHT_STRTAB && in_file(img, linked_strtab->sh_offset, linked_strtab->sh_size)) {
         img->strtab = linked_strtab;
         img->symstr_offset = linked_strtab->sh_offset;
         img->strtab_start = (void *)offsetOf_char(img->header, img->symstr_offset);
@@ -362,7 +397,7 @@ ElfImg *ElfImg_create(const char *elf, void *base) {
     if (symtab_shdr->sh_link < img->header->e_shnum) {
       ElfW(Shdr) *linked_strtab = shdr_base + symtab_shdr->sh_link;
 
-      if (linked_strtab->sh_type == SHT_STRTAB) {
+      if (linked_strtab->sh_type == SHT_STRTAB && in_file(img, linked_strtab->sh_offset, linked_strtab->sh_size)) {
         /* INFO: For linear lookup */
         img->symstr_offset_for_symtab = linked_strtab->sh_offset;
       } else {
@@ -382,7 +417,9 @@ ElfImg *ElfImg_create(const char *elf, void *base) {
   }
 
   bool bias_calculated = false;
-  if (img->header->e_phoff > 0 && img->header->e_phnum > 0) {
+  /* FIX(injector-audit): only walk the program headers if they fit in the file. */
+  if (img->header->e_phoff > 0 && img->header->e_phnum > 0 &&
+      in_file(img, img->header->e_phoff, (uint64_t)img->header->e_phnum * sizeof(ElfW(Phdr)))) {
     ElfW(Phdr) *phdr = (ElfW(Phdr) *)((uintptr_t)img->header + img->header->e_phoff);
 
     for (int i = 0; i < img->header->e_phnum; ++i) {
@@ -423,7 +460,7 @@ ElfImg *ElfImg_create(const char *elf, void *base) {
   return img;
 }
 
-bool _load_symtabs(ElfImg *img) {
+static bool _load_symtabs(ElfImg *img) {
   if (img->symtabs_) return true;
 
   if (!img->symtab_start || img->symstr_offset_for_symtab == 0 || img->symtab_count == 0) return false;
@@ -471,7 +508,7 @@ bool _load_symtabs(ElfImg *img) {
   return true;
 }
 
-ElfW(Addr) GnuLookup(ElfImg *restrict img, const char *name, uint32_t hash, unsigned char *sym_type) {
+static ElfW(Addr) GnuLookup(ElfImg *restrict img, const char *name, uint32_t hash, unsigned char *sym_type) {
   if (img->gnu_nbucket_ == 0 || img->gnu_bloom_size_ == 0 || !img->gnu_bloom_filter_ || !img->gnu_bucket_ || !img->gnu_chain_ || !img->dynsym_start || !img->strtab_start)
     return 0;
 
@@ -499,7 +536,10 @@ ElfW(Addr) GnuLookup(ElfImg *restrict img, const char *name, uint32_t hash, unsi
   }
 
   char *strings = (char *)img->strtab_start;
-  uint32_t chain_val = img->gnu_chain_[sym_index - img->gnu_symndx_];
+
+  /* FIX(injector-audit): guard the division (sh_entsize 0 in a malformed .dynsym) and
+       bounds-check sym_index *before* reading gnu_chain_[] with it. */
+  if (!img->dynsym || img->dynsym->sh_entsize == 0 || !img->strtab) return 0;
 
   ElfW(Word) dynsym_count = img->dynsym->sh_size / img->dynsym->sh_entsize;
   if (sym_index >= dynsym_count) {
@@ -507,6 +547,8 @@ ElfW(Addr) GnuLookup(ElfImg *restrict img, const char *name, uint32_t hash, unsi
 
     return 0;
   }
+
+  uint32_t chain_val = img->gnu_chain_[sym_index - img->gnu_symndx_];
 
   ElfW(Sym) *sym = img->dynsym_start + sym_index;
 
@@ -552,14 +594,29 @@ ElfW(Addr) GnuLookup(ElfImg *restrict img, const char *name, uint32_t hash, unsi
   return 0;
 }
 
-ElfW(Addr) ElfLookup(ElfImg *restrict img, const char *restrict name, uint32_t hash, unsigned char *sym_type) {
+static ElfW(Addr) ElfLookup(ElfImg *restrict img, const char *restrict name, uint32_t hash, unsigned char *sym_type) {
   if (img->nbucket_ == 0 || !img->bucket_ || !img->chain_ || !img->dynsym_start || !img->strtab_start)
     return 0;
 
   char *strings = (char *)img->strtab_start;
 
+  /* FIX(injector-audit): unlike GnuLookup, this walk had no bounds checks: a bad
+       bucket/chain value indexed dynsym_start/chain_ out of range, a bad st_name
+       read past .dynstr, and a chain cycle looped forever. */
+  if (!img->dynsym || img->dynsym->sh_entsize == 0 || !img->strtab) return 0;
+
+  size_t dynsym_count = img->dynsym->sh_size / img->dynsym->sh_entsize;
+  size_t steps = 0;
+
   for (size_t n = img->bucket_[hash % img->nbucket_]; n != STN_UNDEF; n = img->chain_[n]) {
+    if (n >= dynsym_count || ++steps > dynsym_count) {
+      LOGE("SHT_HASH chain index %zu out of bounds", n);
+
+      return 0;
+    }
+
     ElfW(Sym) *sym = img->dynsym_start + n;
+    if (sym->st_name >= img->strtab->sh_size) continue;
 
     if (strcmp(name, strings + sym->st_name) == 0 && sym->st_shndx != SHN_UNDEF) {
       unsigned int type = ELF_ST_TYPE(sym->st_info);
@@ -572,7 +629,7 @@ ElfW(Addr) ElfLookup(ElfImg *restrict img, const char *restrict name, uint32_t h
   return 0;
 }
 
-ElfW(Addr) LinearLookup(ElfImg *img, const char *restrict name, unsigned char *sym_type) {
+static ElfW(Addr) LinearLookup(ElfImg *img, const char *restrict name, unsigned char *sym_type) {
   if (!_load_symtabs(img)) return 0;
 
   if (img->symtabs_count_ == 0) {
@@ -597,7 +654,7 @@ ElfW(Addr) LinearLookup(ElfImg *img, const char *restrict name, unsigned char *s
   return 0;
 }
 
-ElfW(Addr) LinearLookupByPrefix(ElfImg *img, const char *prefix, unsigned char *sym_type) {
+static ElfW(Addr) LinearLookupByPrefix(ElfImg *img, const char *prefix, unsigned char *sym_type) {
   if (!_load_symtabs(img)) return 0;
 
   if (img->symtabs_count_ == 0) {
@@ -678,7 +735,9 @@ ElfW(Addr) getSymbOffset(ElfImg *img, const char *name, unsigned char *sym_type)
      SOURCES:
       - https://android.googlesource.com/platform/bionic/+/refs/tags/android-16.0.0_r1/libc/bionic/vdso.cpp#86
   */
-  int __riscv_hwprobe(struct riscv_hwprobe *pairs, size_t pair_count, size_t cpu_count, unsigned long *cpus, unsigned flags) {
+  /* FIX(injector-audit): static -- bionic itself exports __riscv_hwprobe; a global
+       definition here would clash with / interpose the libc symbol. */
+  static int __riscv_hwprobe(struct riscv_hwprobe *pairs, size_t pair_count, size_t cpu_count, unsigned long *cpus, unsigned flags) {
     register long a0 __asm__("a0") = (long)pairs;
     register long a1 __asm__("a1") = pair_count;
     register long a2 __asm__("a2") = cpu_count;

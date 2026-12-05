@@ -88,6 +88,9 @@ void set_socket_create_context(const char *restrict context) {
     if (fwrite(context, 1, strlen(context), sockcreate) != strlen(context)) {
       LOGE("Failed to write to tid sockcreate with %d: %s", errno, strerror(errno));
 
+      /* FIX: FILE* was leaked on this path */
+      fclose(sockcreate);
+
       return;
     }
 
@@ -102,7 +105,8 @@ static bool get_current_attr(char *restrict output, size_t size) {
     return false;
   }
 
-  size_t ret = fread(output, 1, size, current);
+  /* FIX: read at most size - 1 so output[ret] = '\0' below stays in bounds */
+  size_t ret = fread(output, 1, size - 1, current);
   if (ferror(current)) {
     LOGE("fread: %s", strerror(errno));
 
@@ -167,7 +171,8 @@ void unix_datagram_sendto(const char *restrict path, const void *restrict buf, s
   close(socket_fd);
 }
 
-int chcon(const char *restrict path, const char *context) {
+/* FIX: static, only used in this TU (cppcheck staticFunction) */
+static int chcon(const char *restrict path, const char *context) {
   return lsetxattr(path, "security.selinux", context, strlen(context) + 1, 0);
 }
 
@@ -178,7 +183,8 @@ int unix_listener_from_path(const char *restrict path) {
     return -1;
   }
 
-  int socket_fd = socket(AF_UNIX, SOCK_STREAM, 0);
+  /* FIX: SOCK_CLOEXEC so the listener is not inherited by exec'd companions / magisk / apd */
+  int socket_fd = socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0);
   if (socket_fd == -1) {
     LOGE("socket: %s", strerror(errno));
 
@@ -335,7 +341,7 @@ ssize_t read_string(int fd, char *restrict buf, size_t buf_size) {
     return -1;
   }
 
-  if (str_len > buf_size - 1) {
+  if (buf_size == 0 || str_len > buf_size - 1) {
     LOGE("Failed to read string: Buffer is too small (%zu > %zu - 1).", str_len, buf_size);
 
     return -1;
@@ -348,7 +354,8 @@ ssize_t read_string(int fd, char *restrict buf, size_t buf_size) {
     return -1;
   }
 
-  if (str_len > 0) buf[str_len] = '\0';
+  /* FIX: always terminate; a zero-length string previously left buf uninitialized */
+  buf[str_len] = '\0';
 
   return read_bytes;
 }
@@ -393,7 +400,8 @@ bool exec_command(char *restrict buf, size_t len, const char *restrict file, con
     /* INFO: If something went wrong, at least we must ensure it is NULL-terminated */
     else buf[0] = '\0';
 
-    wait(NULL);
+    /* FIX: reap only our own child, not an arbitrary one */
+    waitpid(pid, NULL, 0);
 
     close(link[0]);
   }
@@ -415,7 +423,8 @@ bool check_unix_socket(int fd, bool block) {
     return false;
   }
 
-  return pfd.revents & ~POLLIN ? false : true;
+  /* FIX: clarifyCalculation; same semantics: healthy iff no event other than POLLIN */
+  return (pfd.revents & ~POLLIN) == 0;
 }
 
 /* INFO: Cannot use restrict here as execv does not have restrict */
@@ -508,7 +517,8 @@ struct mountinfos {
   size_t length;
 };
 
-char *strndup(const char *restrict str, size_t length) {
+/* FIX: static + renamed; a global strndup interposed libc's symbol (cppcheck staticFunction) */
+static char *zd_strndup(const char *restrict str, size_t length) {
   char *restrict copy = malloc(length + 1);
   if (copy == NULL) return NULL;
 
@@ -518,7 +528,7 @@ char *strndup(const char *restrict str, size_t length) {
   return copy;
 }
 
-void free_mounts(struct mountinfos *restrict mounts) {
+static void free_mounts(struct mountinfos *restrict mounts) {
   for (size_t i = 0; i < mounts->length; i++) {
     free(mounts->mounts[i].root);
     free(mounts->mounts[i].target);
@@ -531,7 +541,7 @@ void free_mounts(struct mountinfos *restrict mounts) {
   free(mounts->mounts);
 }
 
-bool parse_mountinfo(const char *restrict pid, struct mountinfos *restrict mounts) {
+static bool parse_mountinfo(const char *restrict pid, struct mountinfos *restrict mounts) {
   char path[PATH_MAX];
   snprintf(path, PATH_MAX, "/proc/%s/mountinfo", pid);
 
@@ -556,8 +566,18 @@ bool parse_mountinfo(const char *restrict pid, struct mountinfos *restrict mount
     int source_start = 0, source_end = 0;
     int fs_option_start = 0, fs_option_end = 0;
     int optional_start = 0, optional_end = 0;
-    unsigned int id, parent, maj, min;
-    sscanf(line,
+    /* FIX: initialized; on a failed parse they were read uninitialized */
+    unsigned int id = 0, parent = 0, maj = 0, min = 0;
+
+    /* FIX: a line longer than the buffer (e.g. overlay with many lowerdirs) was
+            split by fgets and its tail parsed as a bogus mount; drain the tail. */
+    size_t line_len = strlen(line);
+    if (line_len == sizeof(line) - 1 && line[line_len - 1] != '\n') {
+      int ch;
+      while ((ch = fgetc(mountinfo)) != '\n' && ch != EOF) {}
+    }
+
+    int parsed = sscanf(line,
       "%u "           /* INFO: id */
       "%u "           /* INFO: parent id */
       "%u:%u "        /* INFO: maj:min */
@@ -572,6 +592,13 @@ bool parse_mountinfo(const char *restrict pid, struct mountinfos *restrict mount
       &target_end, &vfs_option_start, &vfs_option_end,
       &optional_start, &optional_end, &type_start, &type_end,
       &source_start, &source_end, &fs_option_start, &fs_option_end);
+
+    /* FIX: skip lines whose fixed fields did not parse */
+    if (parsed < 4) {
+      LOGW("Skipping unparsable mountinfo line");
+
+      continue;
+    }
 
     struct mountinfo *tmp_mounts = (struct mountinfo *)realloc(mounts->mounts, (i + 1) * sizeof(struct mountinfo));
     if (!tmp_mounts) {
@@ -599,19 +626,19 @@ bool parse_mountinfo(const char *restrict pid, struct mountinfos *restrict mount
     mounts->mounts[i].id = id;
     mounts->mounts[i].parent = parent;
     mounts->mounts[i].device = (dev_t)(makedev(maj, min));
-    mounts->mounts[i].root = strndup(line + root_start, (size_t)(root_end - root_start));
+    mounts->mounts[i].root = zd_strndup(line + root_start, (size_t)(root_end - root_start));
     if (mounts->mounts[i].root == NULL) {
       LOGE("Failed to allocate memory for root");
 
       goto cleanup_mount_allocs;
     }
-    mounts->mounts[i].target = strndup(line + target_start, (size_t)(target_end - target_start));
+    mounts->mounts[i].target = zd_strndup(line + target_start, (size_t)(target_end - target_start));
     if (mounts->mounts[i].target == NULL) {
       LOGE("Failed to allocate memory for target");
 
       goto cleanup_root;
     }
-    mounts->mounts[i].vfs_option = strndup(line + vfs_option_start, (size_t)(vfs_option_end - vfs_option_start));
+    mounts->mounts[i].vfs_option = zd_strndup(line + vfs_option_start, (size_t)(vfs_option_end - vfs_option_start));
     if (mounts->mounts[i].vfs_option == NULL) {
       LOGE("Failed to allocate memory for vfs_option");
 
@@ -620,19 +647,19 @@ bool parse_mountinfo(const char *restrict pid, struct mountinfos *restrict mount
     mounts->mounts[i].optional.shared = shared;
     mounts->mounts[i].optional.master = master;
     mounts->mounts[i].optional.propagate_from = propagate_from;
-    mounts->mounts[i].type = strndup(line + type_start, (size_t)(type_end - type_start));
+    mounts->mounts[i].type = zd_strndup(line + type_start, (size_t)(type_end - type_start));
     if (mounts->mounts[i].type == NULL) {
       LOGE("Failed to allocate memory for type");
 
       goto cleanup_vfs_option;
     }
-    mounts->mounts[i].source = strndup(line + source_start, (size_t)(source_end - source_start));
+    mounts->mounts[i].source = zd_strndup(line + source_start, (size_t)(source_end - source_start));
     if (mounts->mounts[i].source == NULL) {
       LOGE("Failed to allocate memory for source");
 
       goto cleanup_type;
     }
-    mounts->mounts[i].fs_option = strndup(line + fs_option_start, (size_t)(fs_option_end - fs_option_start));
+    mounts->mounts[i].fs_option = zd_strndup(line + fs_option_start, (size_t)(fs_option_end - fs_option_start));
     if (mounts->mounts[i].fs_option == NULL) {
       LOGE("Failed to allocate memory for fs_option");
 
@@ -669,7 +696,7 @@ bool parse_mountinfo(const char *restrict pid, struct mountinfos *restrict mount
   return true;
 }
 
-bool umount_root(struct root_impl impl) {
+static bool umount_root(struct root_impl impl) {
   /* INFO: We are already in the target pid mount namespace, so actually,
              when we use self here, we meant its pid.
   */

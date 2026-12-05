@@ -1,0 +1,118 @@
+loader/src/injector/alloc.c:10: [information] missingIncludeSystem: Include file: <malloc.h> not found. Please note: Cppcheck does not need standard library headers to get proper results.
+loader/src/injector/alloc.c:11: [information] missingIncludeSystem: Include file: <stdlib.h> not found. Please note: Cppcheck does not need standard library headers to get proper results.
+loader/src/injector/alloc.c:12: [information] missingIncludeSystem: Include file: <string.h> not found. Please note: Cppcheck does not need standard library headers to get proper results.
+loader/src/injector/cpp_strings.h:4: [information] missingIncludeSystem: Include file: <stdbool.h> not found. Please note: Cppcheck does not need standard library headers to get proper results.
+loader/src/injector/cpp_strings.h:5: [information] missingIncludeSystem: Include file: <stddef.h> not found. Please note: Cppcheck does not need standard library headers to get proper results.
+loader/src/injector/entry.c:1: [information] missingInclude: Include file: "daemon.h" not found.
+loader/src/injector/entry.c:2: [information] missingInclude: Include file: "logging.h" not found.
+loader/src/injector/entry.c:3: [information] missingInclude: Include file: "misc.h" not found.
+loader/src/injector/entry.c:5: [information] missingIncludeSystem: Include file: <stdbool.h> not found. Please note: Cppcheck does not need standard library headers to get proper results.
+loader/src/injector/entry.c:6: [information] missingIncludeSystem: Include file: <string.h> not found. Please note: Cppcheck does not need standard library headers to get proper results.
+loader/src/injector/entry.c:7: [information] missingIncludeSystem: Include file: <sys/stat.h> not found. Please note: Cppcheck does not need standard library headers to get proper results.
+loader/src/injector/hook.h:4: [information] missingIncludeSystem: Include file: <stddef.h> not found. Please note: Cppcheck does not need standard library headers to get proper results.
+loader/src/injector/hook.c:1: [information] missingIncludeSystem: Include file: <stdlib.h> not found. Please note: Cppcheck does not need standard library headers to get proper results.
+loader/src/injector/hook.c:2: [information] missingIncludeSystem: Include file: <stdbool.h> not found. Please note: Cppcheck does not need standard library headers to get proper results.
+loader/src/injector/hook.c:3: [information] missingIncludeSystem: Include file: <stdint.h> not found. Please note: Cppcheck does not need standard library headers to get proper results.
+loader/src/injector/hook.c:4: [information] missingIncludeSystem: Include file: <string.h> not found. Please note: Cppcheck does not need standard library headers to get proper results.
+loader/src/injector/hook.c:6: [information] missingIncludeSystem: Include file: <dlfcn.h> not found. Please note: Cppcheck does not need standard library headers to get proper results.
+loader/src/injector/hook.c:7: [information] missingIncludeSystem: Include file: <link.h> not found. Please note: Cppcheck does not need standard library headers to get proper results.
+loader/src/injector/hook.c:8: [information] missingIncludeSystem: Include file: <regex.h> not found. Please note: Cppcheck does not need standard library headers to get proper results.
+loader/src/injector/hook.c:10: [information] missingIncludeSystem: Include file: <dirent.h> not found. Please note: Cppcheck does not need standard library headers to get proper results.
+loader/src/injector/hook.c:11: [information] missingIncludeSystem: Include file: <fcntl.h> not found. Please note: Cppcheck does not need standard library headers to get proper results.
+loader/src/injector/hook.c:12: [information] missingIncludeSystem: Include file: <limits.h> not found. Please note: Cppcheck does not need standard library headers to get proper results.
+loader/src/injector/hook.c:13: [information] missingIncludeSystem: Include file: <sys/mman.h> not found. Please note: Cppcheck does not need standard library headers to get proper results.
+loader/src/injector/hook.c:14: [information] missingIncludeSystem: Include file: <sys/stat.h> not found. Please note: Cppcheck does not need standard library headers to get proper results.
+loader/src/injector/hook.c:15: [information] missingIncludeSystem: Include file: <sys/types.h> not found. Please note: Cppcheck does not need standard library headers to get proper results.
+loader/src/injector/hook.c:17: [information] missingIncludeSystem: Include file: <unistd.h> not found. Please note: Cppcheck does not need standard library headers to get proper results.
+loader/src/injector/hook.c:19: [information] missingIncludeSystem: Include file: <csoloader.h> not found. Please note: Cppcheck does not need standard library headers to get proper results.
+loader/src/injector/hook.c:20: [information] missingIncludeSystem: Include file: <plti.h> not found. Please note: Cppcheck does not need standard library headers to get proper results.
+loader/src/injector/hook.c:22: [information] missingInclude: Include file: "daemon.h" not found.
+loader/src/injector/hook.c:24: [information] missingInclude: Include file: "misc.h" not found.
+loader/src/injector/module.h:4: [information] missingIncludeSystem: Include file: <string.h> not found. Please note: Cppcheck does not need standard library headers to get proper results.
+loader/src/injector/module.h:6: [information] missingIncludeSystem: Include file: <sys/types.h> not found. Please note: Cppcheck does not need standard library headers to get proper results.
+loader/src/injector/module.h:8: [information] missingIncludeSystem: Include file: <jni.h> not found. Please note: Cppcheck does not need standard library headers to get proper results.
+loader/src/injector/module.h:10: [information] missingIncludeSystem: Include file: <csoloader.h> not found. Please note: Cppcheck does not need standard library headers to get proper results.
+loader/src/injector/module.h:12: [information] missingInclude: Include file: "logging.h" not found.
+loader/src/injector/art_method.h:4: [information] missingIncludeSystem: Include file: <stdbool.h> not found. Please note: Cppcheck does not need standard library headers to get proper results.
+loader/src/injector/art_method.h:5: [information] missingIncludeSystem: Include file: <stddef.h> not found. Please note: Cppcheck does not need standard library headers to get proper results.
+loader/src/injector/art_method.h:6: [information] missingIncludeSystem: Include file: <stdint.h> not found. Please note: Cppcheck does not need standard library headers to get proper results.
+loader/src/injector/art_method.h:8: [information] missingIncludeSystem: Include file: <jni.h> not found. Please note: Cppcheck does not need standard library headers to get proper results.
+loader/src/injector/art_method.h:10: [information] missingInclude: Include file: "logging.h" not found.
+loader/src/injector/registers.h:17: [information] missingIncludeSystem: Include file: <stddef.h> not found. Please note: Cppcheck does not need standard library headers to get proper results.
+loader/src/injector/hook.c:354: [error] syntaxError: syntax error
+loader/src/injector/ptrace_clear.c:1: [information] missingIncludeSystem: Include file: <stdio.h> not found. Please note: Cppcheck does not need standard library headers to get proper results.
+loader/src/injector/ptrace_clear.c:2: [information] missingIncludeSystem: Include file: <stdbool.h> not found. Please note: Cppcheck does not need standard library headers to get proper results.
+loader/src/injector/ptrace_clear.c:3: [information] missingIncludeSystem: Include file: <string.h> not found. Please note: Cppcheck does not need standard library headers to get proper results.
+loader/src/injector/ptrace_clear.c:5: [information] missingIncludeSystem: Include file: <fcntl.h> not found. Please note: Cppcheck does not need standard library headers to get proper results.
+loader/src/injector/ptrace_clear.c:6: [information] missingIncludeSystem: Include file: <sys/syscall.h> not found. Please note: Cppcheck does not need standard library headers to get proper results.
+loader/src/injector/ptrace_clear.c:8: [information] missingIncludeSystem: Include file: <linux/filter.h> not found. Please note: Cppcheck does not need standard library headers to get proper results.
+loader/src/injector/ptrace_clear.c:9: [information] missingIncludeSystem: Include file: <linux/seccomp.h> not found. Please note: Cppcheck does not need standard library headers to get proper results.
+loader/src/injector/ptrace_clear.c:10: [information] missingIncludeSystem: Include file: <sys/prctl.h> not found. Please note: Cppcheck does not need standard library headers to get proper results.
+loader/src/injector/ptrace_clear.c:11: [information] missingIncludeSystem: Include file: <unistd.h> not found. Please note: Cppcheck does not need standard library headers to get proper results.
+loader/src/injector/ptrace_clear.c:13: [information] missingInclude: Include file: "logging.h" not found.
+loader/src/common/daemon.c:1: [information] missingIncludeSystem: Include file: <stdio.h> not found. Please note: Cppcheck does not need standard library headers to get proper results.
+loader/src/common/daemon.c:2: [information] missingIncludeSystem: Include file: <stdlib.h> not found. Please note: Cppcheck does not need standard library headers to get proper results.
+loader/src/common/daemon.c:3: [information] missingIncludeSystem: Include file: <stdbool.h> not found. Please note: Cppcheck does not need standard library headers to get proper results.
+loader/src/common/daemon.c:4: [information] missingIncludeSystem: Include file: <string.h> not found. Please note: Cppcheck does not need standard library headers to get proper results.
+loader/src/common/daemon.c:6: [information] missingIncludeSystem: Include file: <linux/un.h> not found. Please note: Cppcheck does not need standard library headers to get proper results.
+loader/src/common/daemon.c:7: [information] missingIncludeSystem: Include file: <sys/socket.h> not found. Please note: Cppcheck does not need standard library headers to get proper results.
+loader/src/common/daemon.c:9: [information] missingInclude: Include file: "logging.h" not found.
+loader/src/common/daemon.c:10: [information] missingInclude: Include file: "misc.h" not found.
+loader/src/common/daemon.c:11: [information] missingInclude: Include file: "socket_utils.h" not found.
+loader/src/common/daemon.c:13: [information] missingInclude: Include file: "daemon.h" not found.
+loader/src/common/daemon.c:38: [error] unknownMacro: There is an unknown macro here somewhere. Configuration is required. If LP_SELECT is a macro then please configure it.
+loader/src/common/elf_util.c:1: [information] missingIncludeSystem: Include file: <stdlib.h> not found. Please note: Cppcheck does not need standard library headers to get proper results.
+loader/src/common/elf_util.c:2: [information] missingIncludeSystem: Include file: <stdbool.h> not found. Please note: Cppcheck does not need standard library headers to get proper results.
+loader/src/common/elf_util.c:3: [information] missingIncludeSystem: Include file: <stdint.h> not found. Please note: Cppcheck does not need standard library headers to get proper results.
+loader/src/common/elf_util.c:5: [information] missingIncludeSystem: Include file: <fcntl.h> not found. Please note: Cppcheck does not need standard library headers to get proper results.
+loader/src/common/elf_util.c:6: [information] missingIncludeSystem: Include file: <sys/auxv.h> not found. Please note: Cppcheck does not need standard library headers to get proper results.
+loader/src/common/elf_util.c:7: [information] missingIncludeSystem: Include file: <sys/mman.h> not found. Please note: Cppcheck does not need standard library headers to get proper results.
+loader/src/common/elf_util.c:8: [information] missingIncludeSystem: Include file: <sys/stat.h> not found. Please note: Cppcheck does not need standard library headers to get proper results.
+loader/src/common/elf_util.c:10: [information] missingIncludeSystem: Include file: <unistd.h> not found. Please note: Cppcheck does not need standard library headers to get proper results.
+loader/src/common/elf_util.c:14: [information] missingInclude: Include file: "logging.h" not found.
+loader/src/common/elf_util.c:16: [information] missingInclude: Include file: "elf_util.h" not found.
+loader/src/common/elf_util.c:56: [error] unknownMacro: There is an unknown macro here somewhere. Configuration is required. If ElfW is a macro then please configure it.
+loader/src/common/elf_util.c:741: [error] syntaxError: syntax error
+loader/src/common/misc.c:1: [information] missingIncludeSystem: Include file: <stdio.h> not found. Please note: Cppcheck does not need standard library headers to get proper results.
+loader/src/common/misc.c:2: [information] missingIncludeSystem: Include file: <stdlib.h> not found. Please note: Cppcheck does not need standard library headers to get proper results.
+loader/src/common/misc.c:3: [information] missingIncludeSystem: Include file: <inttypes.h> not found. Please note: Cppcheck does not need standard library headers to get proper results.
+loader/src/common/misc.c:4: [information] missingIncludeSystem: Include file: <sys/mman.h> not found. Please note: Cppcheck does not need standard library headers to get proper results.
+loader/src/common/misc.c:5: [information] missingIncludeSystem: Include file: <sys/sysmacros.h> not found. Please note: Cppcheck does not need standard library headers to get proper results.
+loader/src/common/misc.c:6: [information] missingIncludeSystem: Include file: <sys/utsname.h> not found. Please note: Cppcheck does not need standard library headers to get proper results.
+loader/src/common/misc.c:7: [information] missingIncludeSystem: Include file: <ctype.h> not found. Please note: Cppcheck does not need standard library headers to get proper results.
+loader/src/common/misc.c:9: [information] missingInclude: Include file: "logging.h" not found.
+loader/src/common/misc.c:10: [information] missingInclude: Include file: "misc.h" not found.
+loader/src/common/misc.c:0: [information] normalCheckLevelMaxBranches: Limiting analysis of branches. Use --check-level=exhaustive to analyze all branches.
+loader/src/common/misc.c:15: [style] constVariablePointer: Variable 'c' can be declared as pointer to const
+loader/src/common/socket_utils.c:1: [information] missingIncludeSystem: Include file: <stdlib.h> not found. Please note: Cppcheck does not need standard library headers to get proper results.
+loader/src/common/socket_utils.c:2: [information] missingIncludeSystem: Include file: <string.h> not found. Please note: Cppcheck does not need standard library headers to get proper results.
+loader/src/common/socket_utils.c:3: [information] missingIncludeSystem: Include file: <errno.h> not found. Please note: Cppcheck does not need standard library headers to get proper results.
+loader/src/common/socket_utils.c:4: [information] missingIncludeSystem: Include file: <stdbool.h> not found. Please note: Cppcheck does not need standard library headers to get proper results.
+loader/src/common/socket_utils.c:5: [information] missingIncludeSystem: Include file: <stdint.h> not found. Please note: Cppcheck does not need standard library headers to get proper results.
+loader/src/common/socket_utils.c:7: [information] missingIncludeSystem: Include file: <unistd.h> not found. Please note: Cppcheck does not need standard library headers to get proper results.
+loader/src/common/socket_utils.c:8: [information] missingIncludeSystem: Include file: <sys/socket.h> not found. Please note: Cppcheck does not need standard library headers to get proper results.
+loader/src/common/socket_utils.c:10: [information] missingInclude: Include file: "logging.h" not found.
+loader/src/common/socket_utils.c:12: [information] missingInclude: Include file: "socket_utils.h" not found.
+loader/src/common/socket_utils.c:0: [information] normalCheckLevelMaxBranches: Limiting analysis of branches. Use --check-level=exhaustive to analyze all branches.
+loader/src/common/misc.c:12: [style] unusedFunction: The function 'parse_int' is never used.
+loader/src/common/misc.c:51: [style] unusedFunction: The function 'parse_maps' is never used.
+loader/src/common/misc.c:180: [style] unusedFunction: The function 'free_maps' is never used.
+loader/src/common/socket_utils.c:77: [style] unusedFunction: The function 'read_loop_offset' is never used.
+loader/src/common/socket_utils.c:85: [style] unusedFunction: The function 'write_fd' is never used.
+loader/src/common/socket_utils.c:120: [style] unusedFunction: The function 'read_fd' is never used.
+loader/src/common/socket_utils.c:163: [style] unusedFunction: The function 'write_string' is never used.
+loader/src/common/socket_utils.c:189: [style] unusedFunction: The function 'read_string' is never used.
+loader/src/common/socket_utils.c:243: [style] unusedFunction: The function 'write_uint8_t' is never used.
+loader/src/common/socket_utils.c:244: [style] unusedFunction: The function 'read_uint8_t' is never used.
+loader/src/common/socket_utils.c:246: [style] unusedFunction: The function 'write_uint32_t' is never used.
+loader/src/common/socket_utils.c:247: [style] unusedFunction: The function 'read_uint32_t' is never used.
+loader/src/common/socket_utils.c:249: [style] unusedFunction: The function 'write_size_t' is never used.
+loader/src/common/socket_utils.c:250: [style] unusedFunction: The function 'read_size_t' is never used.
+loader/src/injector/alloc.c:30: [style] unusedFunction: The function '__wrap_realloc' is never used.
+loader/src/injector/cpp_strings.c:24: [style] unusedFunction: The function 'get_std_string_length' is never used.
+loader/src/injector/cpp_strings.c:34: [style] unusedFunction: The function 'read_std_string' is never used.
+loader/src/injector/entry.c:16: [style] unusedFunction: The function 'entry' is never used.
+loader/src/common/socket_utils.c:16: [style] staticFunction: The function 'write_loop' should have static linkage since it is not used outside of its translation unit.
+loader/src/common/socket_utils.c:81: [style] staticFunction: The function 'read_loop' should have static linkage since it is not used outside of its translation unit.
+loader/src/injector/alloc.c:16: [style] staticFunction: The function '__wrap_free' should have static linkage since it is not used outside of its translation unit.
+nofile:0: [information] checkersReport: Active checkers: There was critical errors (use --checkers-report=<filename> to see details)

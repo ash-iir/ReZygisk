@@ -292,7 +292,13 @@ uintptr_t remote_call(int pid, struct user_regs_struct *regs, uintptr_t func_add
     return 0;
   }
 
-  ptrace(PTRACE_CONT, pid, 0, 0);
+  /* FIX(ptracer-audit F6): an unchecked PTRACE_CONT failure would block in waitpid
+             or misreport a stale stop as the call result. */
+  if (ptrace(PTRACE_CONT, pid, 0, 0) == -1) {
+    PLOGE("PTRACE_CONT for remote call");
+
+    return 0;
+  }
 
   int status;
   wait_for_trace(pid, &status, __WALL);
@@ -344,6 +350,7 @@ uintptr_t find_syscall_gadget(int pid, struct maps_info *remote_map) {
   #if defined(__aarch64__)
     const uint32_t svc_insn = 0xD4000001; /* svc #0 */
     const size_t insn_size = 4;
+    const size_t scan_step = 4;
     const uintptr_t insn_bias = 0;
   #elif defined(__arm__)
     const uint16_t thumb_svc_insn = 0xDF00;
@@ -351,10 +358,14 @@ uintptr_t find_syscall_gadget(int pid, struct maps_info *remote_map) {
   #elif defined(__x86_64__)
     const uint16_t svc_insn = 0x050F; /* syscall */
     const size_t insn_size = 2;
+    /* FIX(ptracer-audit F5): x86 code is not 2-byte aligned; scan every byte so a
+             `syscall`/`int 0x80` at an odd offset is not skipped. */
+    const size_t scan_step = 1;
     const uintptr_t insn_bias = 0;
   #elif defined(__i386__)
     const uint16_t svc_insn = 0x80CD; /* int 0x80 */
     const size_t insn_size = 2;
+    const size_t scan_step = 1; /* FIX(ptracer-audit F5) */
     const uintptr_t insn_bias = 0;
   #endif
 
@@ -405,7 +416,7 @@ uintptr_t find_syscall_gadget(int pid, struct maps_info *remote_map) {
           return m->start + j + 1;
         }
       #else
-        for (size_t j = 0; j + insn_size <= region_size; j += insn_size) {
+        for (size_t j = 0; j + insn_size <= region_size; j += scan_step) {
           if (memcmp(buf + j, &svc_insn, insn_size) != 0) continue;
 
           uintptr_t addr = m->start + j + insn_bias;

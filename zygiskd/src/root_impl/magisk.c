@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include <errno.h>
+#include <limits.h> /* FIX: NAME_MAX was only reachable transitively */
 #include <unistd.h>
 
 #include "magisk.h"
@@ -99,7 +100,8 @@ bool magisk_uid_is_manager(uid_t uid) {
   }
 
   char pkg[NAME_MAX + 1] = "com.topjohnwu.magisk";
-  if (output[0] != '\0')
+  /* FIX: only skip "value=" when it is actually there (short output read past NUL) */
+  if (strncmp(output, "value=", strlen("value=")) == 0 && output[strlen("value=")] != '\0')
     snprintf(pkg, sizeof(pkg), "%s", output + strlen("value="));
 
   uid_t manager_uid = uid_from_pkg(pkg);

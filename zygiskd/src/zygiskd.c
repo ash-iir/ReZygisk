@@ -5,6 +5,7 @@
 #include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <signal.h>
 #include <sys/socket.h>
 #include <sys/wait.h>
 
@@ -112,12 +113,12 @@ static void load_modules(struct Context *restrict context) {
 
   LOGI("Loading modules for architecture: " ARCH_STR);
 
-  struct dirent *entry;
+  const struct dirent *entry;
   while ((entry = readdir(dir)) != NULL) {
     if (entry->d_type != DT_DIR) continue; /* INFO: Only directories */
     if (strcmp(entry->d_name, ".") == 0 || strcmp(entry->d_name, "..") == 0 || strcmp(entry->d_name, "rezygisk") == 0) continue;
 
-    char *name = entry->d_name;
+    const char *name = entry->d_name;
     char so_path[PATH_MAX];
     snprintf(so_path, PATH_MAX, "/data/adb/modules/%s/zygisk/" ARCH_STR ".so", name);
 
@@ -254,9 +255,11 @@ static bool is_process_in_mns_keep_list(const char *restrict process) {
   return matched;
 }
 
-static int spawn_companion(char *restrict name, int lib_fd) {
+static int spawn_companion(const char *restrict name, int lib_fd) {
   int sockets[2];
-  if (socketpair(AF_UNIX, SOCK_STREAM, 0, sockets) == -1) {
+  /* FIX: SOCK_CLOEXEC; the daemon end leaked into every later companion. The
+          companion end has FD_CLOEXEC cleared explicitly before exec below. */
+  if (socketpair(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0, sockets) == -1) {
     LOGE("Failed creating socket pair.");
 
     return -1;
@@ -451,7 +454,9 @@ void zygiskd_start(char *restrict argv[]) {
 
   bool first_process = true;
   while (1) {
-    int client_fd = accept(socket_fd, NULL, NULL);
+    /* FIX: SOCK_CLOEXEC so client sockets are not inherited by exec'd companions
+            (fds still travel to companions via SCM_RIGHTS, unaffected). */
+    int client_fd = accept4(socket_fd, NULL, NULL, SOCK_CLOEXEC);
     if (client_fd == -1) {
       if (errno == EINTR) continue;
 
@@ -708,7 +713,7 @@ void zygiskd_start(char *restrict argv[]) {
         char module_dir[PATH_MAX];
         snprintf(module_dir, PATH_MAX, "%s/%s", PATH_MODULES_DIR, context.modules[index].name);
 
-        int fd = open(module_dir, O_RDONLY);
+        int fd = open(module_dir, O_RDONLY | O_CLOEXEC);
         if (fd == -1) {
           LOGE("Failed opening module directory \"%s\": %s", module_dir, strerror(errno));
 
@@ -735,6 +740,13 @@ void zygiskd_start(char *restrict argv[]) {
         uint8_t mns_state = 0;
         ret = read_uint8_t(client_fd, &mns_state);
         ASSURE_SIZE_READ("UpdateMountNamespace", "mns_state", ret, sizeof(mns_state), break);
+
+        /* FIX: reject unknown states; save_mns_fd leaked a fresh ns fd for them */
+        if (mns_state != Clean && mns_state != Mounted) {
+          LOGE("Invalid mount namespace state: %u", mns_state);
+
+          break;
+        }
 
         uint32_t our_pid = (uint32_t)getpid();
         ret = write_uint32_t(client_fd, our_pid);

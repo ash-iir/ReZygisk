@@ -137,8 +137,9 @@ static size_t plt_hook_list_count = 0;
 static struct jni_hook_entry *jni_hook_list = NULL;
 static size_t jni_hook_list_count = 0;
 
-struct rezygisk_module *zygisk_modules = NULL;
-size_t zygisk_module_length = 0;
+/* FIX(injector-audit): static -- only used in this translation unit. */
+static struct rezygisk_module *zygisk_modules = NULL;
+static size_t zygisk_module_length = 0;
 
 static bool should_unmap_zygisk = false;
 static bool enable_unloader = false;
@@ -231,9 +232,11 @@ static bool update_mnt_ns(enum mount_namespace_state mns_state, bool dry_run) {
 }
 
 /* INFO: Hook function declarations */
-#define DCL_HOOK_FUNC(ret, func, ...) \
-  ret (*old_##func)(__VA_ARGS__);     \
-  ret new_##func(__VA_ARGS__)
+/* FIX(injector-audit): hook trampolines/backups are TU-local; static keeps them out
+     of the symbol table (debug builds lack -fvisibility=hidden). */
+#define DCL_HOOK_FUNC(ret, func, ...)  \
+  static ret (*old_##func)(__VA_ARGS__); \
+  static ret new_##func(__VA_ARGS__)
 
 /* INFO: ReZygisk already performs a fork in zygisk_context::fork_pre, because of that,
            we avoid duplicate fork in nativeForkAndSpecialize and nativeForkSystemServer
@@ -277,7 +280,9 @@ DCL_HOOK_FUNC(void, _ZNK18FileDescriptorInfo14ReopenOrDetach, void *_this, void 
   const char *file_path = read_std_string(file_path_std_string);
   const bool is_sock = *(const bool *)((uintptr_t)_this + offsetof(struct FileDescriptorInfo, is_sock));
 
-  if (is_sock)
+  /* FIX(injector-audit): never hand a NULL path to strncmp()/access(); let the
+       original implementation deal with it. */
+  if (is_sock || !file_path)
     goto bypass_fd_check;
 
   if (strncmp(file_path, "/memfd:/boot-image-methods.art", strlen("/memfd:/boot-image-methods.art")) == 0)
@@ -326,6 +331,8 @@ DCL_HOOK_FUNC(int, pthread_attr_setstacksize, void *target, size_t size) {
 
       free(zygisk_modules);
       zygisk_modules = NULL;
+      /* FIX(injector-audit): keep the length in sync with the freed array. */
+      zygisk_module_length = 0;
 
       plti_deinit(&plti_ctx);
 
@@ -336,6 +343,7 @@ DCL_HOOK_FUNC(int, pthread_attr_setstacksize, void *target, size_t size) {
                free it when we are really before our unmap. */
     free(zygisk_modules);
     zygisk_modules = NULL;
+    zygisk_module_length = 0;
     free(self_path);
     self_path = NULL;
 
@@ -387,7 +395,8 @@ static bool can_hook_jni = false;
 static jint MODIFIER_NATIVE = 0;
 static jmethodID member_getModifiers = NULL;
 
-void hook_jni_methods(JNIEnv *env, const char *clz, JNINativeMethod *methods, int numMethods) {
+/* FIX(injector-audit): static -- only reached via api->hook_jni_native_methods and jni_hooks.h. */
+static void hook_jni_methods(JNIEnv *env, const char *clz, JNINativeMethod *methods, int numMethods) {
   if (!can_hook_jni) return;
 
   jclass clazz = (*env)->FindClass(env, clz);
@@ -421,6 +430,14 @@ void hook_jni_methods(JNIEnv *env, const char *clz, JNINativeMethod *methods, in
     }
 
     jobject method = (*env)->ToReflectedMethod(env, clazz, mid, is_static);
+    /* FIX(injector-audit): ToReflectedMethod() can fail (OOM); CallIntMethod(NULL) would abort. */
+    if (!method) {
+      (*env)->ExceptionClear(env);
+      nm->fnPtr = NULL;
+
+      continue;
+    }
+
     jint modifier = (*env)->CallIntMethod(env, method, member_getModifiers);
     if ((*env)->ExceptionCheck(env) || (modifier & MODIFIER_NATIVE) == 0) {
       (*env)->ExceptionClear(env);
@@ -432,8 +449,20 @@ void hook_jni_methods(JNIEnv *env, const char *clz, JNINativeMethod *methods, in
     }
 
     void *art_method = amethod_from_reflected_method(env, method);
-    if (hooks_count < 32)
-      hooks[hooks_count++] = *nm;
+    /* FIX(injector-audit): previously a method beyond the 32-slot hooks[] buffer (or
+         with no ArtMethod) was silently not registered, yet its fnPtr was still
+         replaced with the original -- the module was told the hook succeeded.
+         Report it as not hooked (fnPtr = NULL) instead. */
+    if (!art_method || hooks_count >= sizeof(hooks) / sizeof(hooks[0])) {
+      LOGE("Cannot hook %s %s%s", clz, nm->name, art_method ? ": too many methods" : ": no ArtMethod");
+      nm->fnPtr = NULL;
+
+      (*env)->DeleteLocalRef(env, method);
+
+      continue;
+    }
+
+    hooks[hooks_count++] = *nm;
 
     void *orig = amethod_get_data((uintptr_t)art_method);
     nm->fnPtr = orig;
@@ -509,6 +538,9 @@ static int collect_dl_libs(struct dl_phdr_info *info, size_t size, void *data) {
     if (!maps->maps[maps->length - 1].path) {
       LOGE("Failed to duplicate path for %s", info->dlpi_name);
 
+      /* FIX(injector-audit): drop the entry; a NULL path reaches regexec()/dlopen(). */
+      maps->length--;
+
       return 0;
     }
 
@@ -579,6 +611,12 @@ static struct maps_info *get_loaded_libraries(void) {
       .is_private = true,
       .path = strdup(map->lib.lib_path)
     };
+    /* FIX(injector-audit): strdup() result was unchecked; drop the entry on failure. */
+    if (!maps->maps[maps->length - 1].path) {
+      LOGE("Failed to duplicate path for module %s", map->lib.lib_path);
+
+      maps->length--;
+    }
   }
 
   if (maps->length == 0) {
@@ -604,7 +642,9 @@ static void initialize_jni_hook(void) {
 
     for (size_t i = 0; i < maps->length; i++) {
       struct map_entry *map = &maps->maps[i];
-      if (map->path && !strstr(map->path, "/libnativehelper.so")) continue;
+      /* FIX(injector-audit): was `map->path && ...`, which let a NULL path through to
+           dlopen(NULL) -- a handle to the main program, not libnativehelper. */
+      if (!map->path || !strstr(map->path, "/libnativehelper.so")) continue;
 
       /* TODO: Add RTLD_NOLOAD? */
       void *handle = dlopen(map->path, RTLD_LAZY);
@@ -668,15 +708,33 @@ static void initialize_jni_hook(void) {
 
 /* INFO: Module registration and API functions */
 static void api_plt_hook_register(const char *regex, const char *symbol, void *fn, void **backup) {
-  if (!g_ctx || !regex || !symbol || !fn || g_ctx->register_info_count >= MAX_REGISTER_INFO) return;
+  if (!g_ctx || !regex || !symbol || !fn) return;
 
   regex_t re;
   if (regcomp(&re, regex, REG_NOSUB) != 0) return;
 
+  /* FIX(injector-audit): strdup() was unchecked (NULL symbol later hits strcmp()),
+       and the capacity check ran outside the lock. */
+  char *symbol_copy = strdup(symbol);
+  if (!symbol_copy) {
+    regfree(&re);
+
+    return;
+  }
+
   pthread_mutex_lock(&g_ctx->hook_info_lock);
 
+  if (g_ctx->register_info_count >= MAX_REGISTER_INFO) {
+    pthread_mutex_unlock(&g_ctx->hook_info_lock);
+
+    regfree(&re);
+    free(symbol_copy);
+
+    return;
+  }
+
   g_ctx->register_info[g_ctx->register_info_count].regex = re;
-  g_ctx->register_info[g_ctx->register_info_count].symbol = strdup(symbol);
+  g_ctx->register_info[g_ctx->register_info_count].symbol = symbol_copy;
   g_ctx->register_info[g_ctx->register_info_count].callback = fn;
   g_ctx->register_info[g_ctx->register_info_count].backup = backup;
   g_ctx->register_info_count++;
@@ -685,15 +743,33 @@ static void api_plt_hook_register(const char *regex, const char *symbol, void *f
 }
 
 static void api_plt_hook_exclude(const char *regex, const char *symbol) {
-  if (!g_ctx || !regex || g_ctx->ignore_info_count >= MAX_IGNORE_INFO) return;
+  if (!g_ctx || !regex) return;
 
   regex_t re;
   if (regcomp(&re, regex, REG_NOSUB) != 0) return;
 
+  /* FIX(injector-audit): a failed strdup() used to turn a symbol-specific exclude
+       into "exclude every symbol" (NULL = wildcard). Capacity check moved under the lock. */
+  char *symbol_copy = NULL;
+  if (symbol && !(symbol_copy = strdup(symbol))) {
+    regfree(&re);
+
+    return;
+  }
+
   pthread_mutex_lock(&g_ctx->hook_info_lock);
 
+  if (g_ctx->ignore_info_count >= MAX_IGNORE_INFO) {
+    pthread_mutex_unlock(&g_ctx->hook_info_lock);
+
+    regfree(&re);
+    free(symbol_copy);
+
+    return;
+  }
+
   g_ctx->ignore_info[g_ctx->ignore_info_count].regex = re;
-  g_ctx->ignore_info[g_ctx->ignore_info_count].symbol = symbol ? strdup(symbol) : NULL;
+  g_ctx->ignore_info[g_ctx->ignore_info_count].symbol = symbol_copy;
   g_ctx->ignore_info_count++;
 
   pthread_mutex_unlock(&g_ctx->hook_info_lock);
@@ -928,8 +1004,17 @@ static uint32_t api_get_flags(void) {
   return (g_ctx->info_flags & ~PRIVATE_MASK);
 }
 
-bool rezygisk_module_register(struct rezygisk_api *api, struct rezygisk_abi const *target_module) {
+/* FIX(injector-audit): static -- only reached through api.register_module. */
+static bool rezygisk_module_register(struct rezygisk_api *api, struct rezygisk_abi const *target_module) {
   if (!g_ctx || !api || !target_module || target_module->api_version > REZYGISK_API_VERSION) return false;
+
+  /* FIX(injector-audit): api->impl is module-controlled; validate it like the other
+       API entry points do before indexing zygisk_modules[]. */
+  if ((size_t)api->impl < RZID_MAGIC || (size_t)api->impl >= RZID_MAGIC + zygisk_module_length) {
+    LOGE("Invalid (encoded) module id %zu", (size_t)api->impl);
+
+    return false;
+  }
 
   LOGD("Registering module with API version %ld", target_module->api_version);
 
@@ -986,10 +1071,14 @@ static void rz_fork_pre(struct zygisk_context *ctx) {
     return;
   }
 
+  /* FIX(injector-audit): never close the directory stream's own fd mid-readdir()
+       (it can itself be >= MAX_FD_SIZE). */
+  int dfd = dirfd(dir);
+
   struct dirent *entry;
   while ((entry = readdir(dir))) {
     int fd = parse_int(entry->d_name);
-    if (fd == -1) continue;
+    if (fd == -1 || fd == dfd) continue;
 
     if (fd >= MAX_FD_SIZE) {
       close(fd);
@@ -1001,7 +1090,6 @@ static void rz_fork_pre(struct zygisk_context *ctx) {
   }
 
   /* INFO: The dirfd should not be allowed */
-  int dfd = dirfd(dir);
   if (dfd >= 0 && dfd < MAX_FD_SIZE) ctx->allowed_fds[dfd] = 0;
 
   closedir(dir);
@@ -1011,6 +1099,13 @@ static void mark_fds_allowed(struct zygisk_context *ctx, JNIEnv *env, jintArray 
   if (!fdsArray) return;
 
   jint *arr = (*env)->GetIntArrayElements(env, fdsArray, NULL);
+  /* FIX(injector-audit): GetIntArrayElements() returns NULL on failure. */
+  if (!arr) {
+    (*env)->ExceptionClear(env);
+
+    return;
+  }
+
   jint len = (*env)->GetArrayLength(env, fdsArray);
 
   for (jint i = 0; i < len; ++i) {
@@ -1034,8 +1129,13 @@ static void rz_sanitize_fds(struct zygisk_context *ctx) {
       if (newArray) {
         if (fdsToIgnore && len > 0) {
           jint *arr = (*ctx->env)->GetIntArrayElements(ctx->env, fdsToIgnore, NULL);
-          (*ctx->env)->SetIntArrayRegion(ctx->env, newArray, 0, len, arr);
-          (*ctx->env)->ReleaseIntArrayElements(ctx->env, fdsToIgnore, arr, JNI_ABORT);
+          /* FIX(injector-audit): GetIntArrayElements() returns NULL on failure. */
+          if (arr) {
+            (*ctx->env)->SetIntArrayRegion(ctx->env, newArray, 0, len, arr);
+            (*ctx->env)->ReleaseIntArrayElements(ctx->env, fdsToIgnore, arr, JNI_ABORT);
+          } else {
+            (*ctx->env)->ExceptionClear(ctx->env);
+          }
           (*ctx->env)->DeleteLocalRef(ctx->env, fdsToIgnore);
         }
 
@@ -1081,11 +1181,23 @@ static void rz_fork_post(struct zygisk_context *ctx __attribute__((unused))) {
 }
 
 static bool load_modules_only(void) {
+  /* FIX(injector-audit): hook_unloader() runs again if unhooking property_get fails;
+       a second call would leak the array and, since zygisk_module_length was not
+       reset, index the new (smaller) array out of bounds. Load only once. */
+  if (zygisk_modules) return true;
+
   struct zygisk_modules ms;
   if (!rezygiskd_read_modules(&ms)) {
     LOGE("Failed to read modules from ReZygiskd");
 
     return false;
+  }
+
+  /* FIX(injector-audit): malloc(0) may legally return NULL -> spurious failure. */
+  if (ms.modules_count == 0) {
+    free_modules(&ms);
+
+    return true;
   }
 
   zygisk_modules = (struct rezygisk_module *)malloc(ms.modules_count * sizeof(struct rezygisk_module));
@@ -1327,12 +1439,14 @@ static void rz_app_specialize_post(struct zygisk_context *ctx) {
   rz_run_modules_post(ctx);
 
   /* INFO: Allow the process name string to be released */
-  (*ctx->env)->ReleaseStringUTFChars(ctx->env, *ctx->args.app->nice_name, ctx->process);
+  /* FIX(injector-audit): only release what GetStringUTFChars() actually returned. */
+  if (ctx->process) (*ctx->env)->ReleaseStringUTFChars(ctx->env, *ctx->args.app->nice_name, ctx->process);
   g_ctx = NULL;
 }
 
 static void rz_nativeSpecializeAppProcess_pre(struct zygisk_context *ctx) {
-  ctx->process = (*ctx->env)->GetStringUTFChars(ctx->env, *ctx->args.app->nice_name, NULL);
+  /* FIX(injector-audit): GetStringUTFChars() on a null jstring aborts the VM. */
+  ctx->process = *ctx->args.app->nice_name ? (*ctx->env)->GetStringUTFChars(ctx->env, *ctx->args.app->nice_name, NULL) : NULL;
   LOGV("pre specialize [%s]", ctx->process);
 
   FLAG_SET(ctx, SKIP_FD_SANITIZATION);
@@ -1367,7 +1481,8 @@ static void rz_nativeForkSystemServer_post(struct zygisk_context *ctx) {
 }
 
 static void rz_nativeForkAndSpecialize_pre(struct zygisk_context *ctx) {
-  ctx->process = (*ctx->env)->GetStringUTFChars(ctx->env, *ctx->args.app->nice_name, NULL);
+  /* FIX(injector-audit): GetStringUTFChars() on a null jstring aborts the VM. */
+  ctx->process = *ctx->args.app->nice_name ? (*ctx->env)->GetStringUTFChars(ctx->env, *ctx->args.app->nice_name, NULL) : NULL;
   LOGV("pre forkAndSpecialize [%s]", ctx->process);
   FLAG_SET(ctx, APP_FORK_AND_SPECIALIZE);
 
