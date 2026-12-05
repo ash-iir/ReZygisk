@@ -1,3 +1,7 @@
+# Changelog
+
+## v1.0.0 (578-1b01772-release)
+
 ## ReZygisk Custom Release (arm64-v8a)
 
 Maintained by @ash-iir.
@@ -10,3 +14,5 @@ Maintained by @ash-iir.
 
 ### Checksum (SHA-256)
 `ba6820465ebac7909315d4fa09b812d89296c02af2f7dce893b9a5dc7aacf059  ReZygisk-v1.0.0-578-1b01772-release.zip`
+
+
