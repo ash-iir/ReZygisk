@@ -14,14 +14,6 @@ export function setAmoled(chooseSet) {
   rootCss.style.setProperty('--icon-filter', 'invert(1)')
   rootCss.style.setProperty('--button', 'var(--background)')
 
-  rootCss.style.setProperty('--accent', '#ff5a63')
-  rootCss.style.setProperty('--accent-2', '#ffa35c')
-  rootCss.style.setProperty('--accent-soft', 'rgba(255,90,99,.12)')
-  rootCss.style.setProperty('--surface', '#0b0b0c')
-  rootCss.style.setProperty('--surface-2', '#131315')
-  rootCss.style.setProperty('--line', 'rgba(255,255,255,.06)')
-  rootCss.style.setProperty('--nav-bg', 'rgba(8,8,9,.8)')
-  rootCss.style.setProperty('--shadow', '0 18px 40px rgba(0,0,0,.7)')
   if (chooseSet) setData('amoled')
   setDarkNav()
 }
