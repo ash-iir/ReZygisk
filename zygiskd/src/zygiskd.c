@@ -196,6 +196,14 @@ static void free_modules(struct Context *restrict context) {
   free(context->modules);
 }
 
+/* INFO: Re-reads the module list from disk. The daemon is long-lived, so without
+         this a module installed while it is running would stay invisible until
+         the daemon itself was restarted. */
+static void reload_modules(struct Context *restrict context) {
+  free_modules(context);
+  load_modules(context);
+}
+
 static int create_daemon_socket(void) {
   set_socket_create_context("u:r:zygote:s0");
 
@@ -481,12 +489,9 @@ void zygiskd_start(char *restrict argv[]) {
         break;
       }
       case ZygoteRestart: {
-        for (size_t i = 0; i < context.len; i++) {
-          if (context.modules[i].companion <= -1) continue;
+        LOGI("Zygote restarted, rescanning modules");
 
-          close(context.modules[i].companion);
-          context.modules[i].companion = -1;
-        }
+        reload_modules(&context);
 
         break;
       }
